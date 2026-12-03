@@ -118,6 +118,7 @@
     <textarea id="textarea" style="width:100%" placeholder="please input url"></textarea>
     <button id="textarea-btn">open url from textarea</button>
     <button id="test-getInstalledRelatedApps-btn">test navigator.getInstalledRelatedApps support</button>
+    <div id="jump-status" style="width:100%;box-sizing:border-box;padding:6px 10px;margin:4px 0;background:#111;color:#0f0;font-family:monospace;font-size:12px;border-radius:6px;">ready | clicks: 0 | elapsed: 0ms</div>
 
     <script src="https://unpkg.com/vconsole@latest/dist/vconsole.min.js"></script>
     <script>
@@ -275,7 +276,65 @@
 
         const Lite_mini_apk_link = 'https://sf16-va.tiktokcdn.com/obj/eden-va2/lapshyasbrvarpa_kpvykuh_jnb/ljhwZthlaukjlkulzlp/US/Lite/TikTok_Lite_360961.apk';
 
+        function buildStoreLiftIosStoreUrl(appType, group) {
+            const storeId = appType === 't' ? '1235601864' : '835599320';
+            return `https://apps.apple.com/app/apple-store/id${storeId}?pt=118874049&ct=webother_store_lift_${group}&mt=8`;
+        }
+
+        function getStoreLiftOnelink(appType, group) {
+            const isT = appType === 't';
+            const fillScheme = isT ? T_scheme : M_scheme;
+            const onelink = new URL(isT ? T_onelink_template : M_onelink_template);
+            if (group === 'v3') {
+                onelink.hostname = isT ? `snssdk1180b1.${currentOnelinkDomain}` : `snssdk1233b1.${currentOnelinkDomain}`;
+                onelink.pathname = isT ? '/Do4o' : '/Yw73';
+            } else {
+                onelink.hostname = onelink.hostname.replace(/\.onelink\.me$/, `.${currentOnelinkDomain}`);
+            }
+            if (group === 'v0') {
+                onelink.searchParams.set('af_dp', fillScheme);
+            } else {
+                onelink.searchParams.delete('af_dp');
+                onelink.searchParams.set('deep_link_value', fillScheme);
+            }
+            onelink.searchParams.set('af_ios_url', buildStoreLiftIosStoreUrl(appType, group));
+            onelink.searchParams.set('jump_time', String(Date.now()));
+            return onelink.toString();
+        }
+
+        function getStoreLiftLink(appType, group) {
+            if (group === 'v4') return buildStoreLiftIosStoreUrl(appType, 'v4');
+            const isT = appType === 't';
+            const fillScheme = isT ? T_scheme : M_scheme;
+            const baseTemplate = group === 'v3'
+                ? 'https://www.tiktok.com/web_redirect/?redirect_url=&short_dl=&decode_once=1'
+                : (isT ? T_applink_template : M_applink_template);
+            const applink = new URL(baseTemplate);
+            applink.searchParams.set('redirect_url', fillScheme);
+            applink.searchParams.set(
+                'short_dl',
+                group === 'v2' ? buildStoreLiftIosStoreUrl(appType, 'v2') : getStoreLiftOnelink(appType, group)
+            );
+            return applink.toString();
+        }
+
         const buttonsConfig = [
+            { name: '⬇️ Store Lift (webother_store_lift) ⬇️' },
+            {key: 'sl_t_v0', name: 'SL-T v0 (UL + primary OL w/ af_dp)', link: () => getStoreLiftLink('t', 'v0') },
+            {key: 'sl_t_v1', name: 'SL-T v1 (UL + primary OL no af_dp)', link: () => getStoreLiftLink('t', 'v1') },
+            {key: 'sl_t_v2', name: 'SL-T v2 (UL + direct App Store)', link: () => getStoreLiftLink('t', 'v2') },
+            {key: 'sl_t_v3', name: 'SL-T v3 (web_redirect + non-primary OL)', link: () => getStoreLiftLink('t', 'v3') },
+            {key: 'sl_t_v4', name: 'SL-T v4 (direct App Store)', link: () => getStoreLiftLink('t', 'v4') },
+            {key: 'sl_m_v0', name: 'SL-M v0 (UL + primary OL w/ af_dp)', link: () => getStoreLiftLink('m', 'v0') },
+            {key: 'sl_m_v1', name: 'SL-M v1 (UL + primary OL no af_dp)', link: () => getStoreLiftLink('m', 'v1') },
+            {key: 'sl_m_v2', name: 'SL-M v2 (UL + direct App Store)', link: () => getStoreLiftLink('m', 'v2') },
+            {key: 'sl_m_v3', name: 'SL-M v3 (web_redirect + non-primary OL)', link: () => getStoreLiftLink('m', 'v3') },
+            {key: 'sl_m_v4', name: 'SL-M v4 (direct App Store)', link: () => getStoreLiftLink('m', 'v4') },
+            {key: 'sl_t_v1_ol', name: 'SL-T v1 Direct OL (BAuo no af_dp)', link: () => getStoreLiftOnelink('t', 'v1') },
+            {key: 'sl_t_v3_ol', name: 'SL-T v3 Direct OL (Do4o no af_dp)', link: () => getStoreLiftOnelink('t', 'v3') },
+            {key: 'sl_m_v1_ol', name: 'SL-M v1 Direct OL (bIdt no af_dp)', link: () => getStoreLiftOnelink('m', 'v1') },
+            {key: 'sl_m_v3_ol', name: 'SL-M v3 Direct OL (Yw73 no af_dp)', link: () => getStoreLiftOnelink('m', 'v3') },
+            { name: '⬇️ Legacy Links ⬇️' },
             {key: 't_intent', name: 'T intent', link: T_intent },
 
             {key: 't_scheme', name: 'T scheme', link: T_scheme },
@@ -390,9 +449,28 @@
         ];
 
 
-        const jump = url=>{
+        let jumpClicks = 0;
+        let lastJumpStart = 0;
+        let lastJumpLabel = 'ready';
+        let jumpTimer = null;
+        const jumpStatusEl = document.querySelector('#jump-status');
+        function renderJumpStatus(extra = '') {
+            if (!jumpStatusEl) return;
+            const elapsed = lastJumpStart ? (Date.now() - lastJumpStart) : 0;
+            jumpStatusEl.textContent = `${lastJumpLabel} | clicks: ${jumpClicks} | elapsed: ${elapsed}ms${extra ? ' | ' + extra : ''}`;
+        }
+        window.addEventListener('pagehide', () => renderJumpStatus('PAGEHIDE'));
+        document.addEventListener('visibilitychange', () => renderJumpStatus(`VIS:${document.visibilityState}`));
+
+        const jump = (url, label) => {
+            jumpClicks += 1;
+            lastJumpStart = Date.now();
+            if (label) lastJumpLabel = label;
+            renderJumpStatus('JUMPING');
+            if (jumpTimer) clearInterval(jumpTimer);
+            jumpTimer = setInterval(() => renderJumpStatus(), 100);
             const useWindowOpen = location.href.includes('useWindowOpen=1');
-            console.log('start jump', useWindowOpen, url);
+            console.log('start jump', label, useWindowOpen, url);
             if(useWindowOpen){
                 window.open(url);
             }else{
@@ -402,7 +480,7 @@
 
         document.querySelector('#textarea-btn').addEventListener('click',()=>{
             const textareaContent = document.querySelector('#textarea').value;
-            jump(textareaContent);
+            jump(textareaContent, 'textarea');
         });
 
         document.querySelector('#test-getInstalledRelatedApps-btn').addEventListener('click',()=>{
@@ -414,7 +492,7 @@
           const btnDom = document.createElement('button');
           btnDom.id = key ?? name;
           btnDom.innerHTML = name;
-          const _action = action ?? (link && (()=>jump(typeof link === 'function' ? link() : link)));
+          const _action = action ?? (link && (()=>jump(typeof link === 'function' ? link() : link, key ?? name)));
           btnDom.addEventListener('click', _action);
           bodyDom.appendChild(btnDom);
         }
