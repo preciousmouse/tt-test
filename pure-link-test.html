@@ -318,7 +318,16 @@
             return applink.toString();
         }
 
+        function getWebRedirectToOnelink(appType, options = {}) {
+            const fillScheme = appType === 't' ? T_scheme : M_scheme;
+            const redirectLink = new URL('https://www.tiktok.com/web_redirect/?redirect_url=&short_dl=&decode_once=1');
+            redirectLink.searchParams.set('redirect_url', fillScheme);
+            redirectLink.searchParams.set('short_dl', getOnelink({ appType, ...options }));
+            return redirectLink.toString();
+        }
+
         const buttonsConfig = [
+            {key: 'web_redirect_to_m_onelink', name: 'web_redirect -> M onelink (snssdk1233 UL test)', link: () => getWebRedirectToOnelink('m') },
             { name: '⬇️ Store Lift (webother_store_lift) ⬇️' },
             {key: 'sl_t_v0', name: 'SL-T v0 (UL + primary OL w/ af_dp)', link: () => getStoreLiftLink('t', 'v0') },
             {key: 'sl_t_v1', name: 'SL-T v1 (UL + primary OL no af_dp)', link: () => getStoreLiftLink('t', 'v1') },
