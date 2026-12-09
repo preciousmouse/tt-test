@@ -101,6 +101,136 @@
         .switch input:checked + .slider::before {
             transform: translateX(20px);
         }
+
+        .seq-panel {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 10px;
+            margin: 6px 0 8px;
+            border: 1px solid #d9d9d9;
+            border-radius: 8px;
+            background: #f7f8fa;
+            font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+            font-size: 13px;
+        }
+
+        .seq-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 8px;
+            font-weight: 600;
+        }
+
+        .seq-interval-wrap {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            font-weight: 400;
+            font-size: 12px;
+            color: #555;
+        }
+
+        .seq-interval-wrap input {
+            width: 60px;
+            padding: 3px 6px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            font-size: 13px;
+        }
+
+        .seq-input {
+            width: 100%;
+            box-sizing: border-box;
+            min-height: 44px;
+            padding: 7px 8px;
+            margin-bottom: 8px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            font-family: monospace;
+            font-size: 13px;
+            line-height: 1.4;
+            resize: vertical;
+            overflow-wrap: anywhere;
+            word-break: break-all;
+        }
+
+        .seq-picker-row {
+            display: flex;
+            gap: 6px;
+            margin-bottom: 8px;
+        }
+
+        .seq-select {
+            flex: 1;
+            min-width: 0;
+            height: 32px;
+            padding: 0 6px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            background: #fff;
+            font-size: 13px;
+        }
+
+        .seq-btn-clear {
+            width: auto;
+            height: 32px;
+            margin: 0;
+            padding: 0 12px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            background: #fff;
+            color: #333;
+            font-size: 12px;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+
+        .seq-chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-bottom: 8px;
+        }
+
+        .seq-chip {
+            width: auto;
+            height: auto;
+            margin: 0;
+            padding: 4px 8px;
+            border: 1px solid #d0d7de;
+            border-radius: 14px;
+            background: #fff;
+            color: #24292f;
+            font-family: monospace;
+            font-size: 12px;
+            cursor: pointer;
+        }
+
+        .seq-btn-run {
+            width: 100%;
+            min-height: 38px;
+            height: auto;
+            margin: 0;
+            border: none;
+            border-radius: 6px;
+            background: #fe2c55;
+            color: #fff;
+            font-size: 13px;
+            font-weight: 600;
+            line-height: 1.4;
+            cursor: pointer;
+            white-space: normal;
+            word-break: break-word;
+            text-align: center;
+            padding: 8px 10px;
+        }
+
+        .seq-btn-run:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
     </style>
 </head>
 
@@ -115,6 +245,29 @@
             <span class="slider"></span>
         </span>
     </label>
+    <div class="seq-panel">
+        <div class="seq-header">
+            <span>Click Jump Sequence (点击连跳)</span>
+            <label class="seq-interval-wrap">
+                <span>Interval(ms):</span>
+                <input type="number" id="seq-interval" min="0" value="50" />
+            </label>
+        </div>
+        <textarea
+            id="seq-input"
+            class="seq-input"
+            rows="2"
+            placeholder="手填或下拉选择，如 m_scheme,lite_scheme 或 m_scheme,100:lite_scheme"
+        ></textarea>
+        <div class="seq-picker-row">
+            <select id="seq-key-select" class="seq-select">
+                <option value="">+ 下拉选择并追加按钮 key...</option>
+            </select>
+            <button type="button" id="seq-clear-btn" class="seq-btn-clear">Clear</button>
+        </div>
+        <div class="seq-chips" id="seq-chips"></div>
+        <button type="button" id="seq-run-btn" class="seq-btn-run">Click Jump Sequence</button>
+    </div>
     <textarea id="textarea" style="width:100%" placeholder="please input url"></textarea>
     <button id="textarea-btn">open url from textarea</button>
     <button id="test-getInstalledRelatedApps-btn">test navigator.getInstalledRelatedApps support</button>
@@ -514,43 +667,169 @@
             return Number.isFinite(num) && num >= 0 ? num : fallback;
         }
 
-        const autoClickDelay = parseNonNegativeNumber(searchParams.get('autoClickDelay'), 0);
-        const autoClickInterval = parseNonNegativeNumber(searchParams.get('autoClickInterval'), 50);
-
         // 支持:
-        // 1. 单个 key: ?autoClickKey=m_scheme
-        // 2. 逗号分隔按顺序连续触发: ?autoClickKey=m_scheme,lite_scheme,m_onelink
-        // 3. 重复参数: ?autoClickKey=m_scheme&autoClickKey=lite_scheme
-        // 4. 单步自定义前置延迟(ms): ?autoClickKey=500:m_scheme,50:lite_scheme,300:m_onelink
-        const autoClickSteps = searchParams
-            .getAll('autoClickKey')
-            .flatMap((val) => val.split(','))
-            .map((item) => item.trim())
-            .filter(Boolean)
-            .map((token, index) => {
-                const match = token.match(/^(\d+(?:\.\d+)?):(.+)$/);
-                const key = match ? match[2].trim() : token;
-                const defaultWait = index === 0 ? autoClickDelay : autoClickInterval;
-                const delay = match ? Number(match[1]) : defaultWait;
-                return { key, delay };
-            });
+        // 1. 单个 key: m_scheme
+        // 2. 逗号分隔按顺序连续触发: m_scheme,lite_scheme,m_onelink
+        // 3. 单步自定义前置延迟(ms): 500:m_scheme,50:lite_scheme,300:m_onelink
+        function parseClickSteps(rawList, { firstDelay = 0, defaultInterval = 50 } = {}) {
+            return rawList
+                .flatMap((val) => String(val).split(/[,\r\n]+/))
+                .map((item) => item.trim())
+                .filter(Boolean)
+                .map((token, index) => {
+                    const match = token.match(/^(\d+(?:\.\d+)?):(.+)$/);
+                    const key = match ? match[2].trim() : token;
+                    const defaultWait = index === 0 ? firstDelay : defaultInterval;
+                    const delay = match ? Number(match[1]) : defaultWait;
+                    return { key, delay };
+                });
+        }
 
-        if (autoClickSteps.length > 0) {
-            const runAutoClickStep = (index) => {
-                if (index >= autoClickSteps.length) return;
-                const { key, delay } = autoClickSteps[index];
-                setTimeout(() => {
+        function runClickSequence(steps, { tag = 'seq', syncZeroDelay = false } = {}) {
+            if (!steps.length) return;
+            const runStep = (index) => {
+                if (index >= steps.length) return;
+                const { key, delay } = steps[index];
+                const exec = () => {
                     const targetBtn = document.getElementById(key);
                     if (targetBtn) {
-                        console.log(`[autoClick ${index + 1}/${autoClickSteps.length}] click #${key} (after ${delay}ms)`);
+                        console.log(`[${tag} ${index + 1}/${steps.length}] click #${key} (after ${delay}ms)`);
                         targetBtn.click();
                     } else {
-                        console.warn(`[autoClick ${index + 1}/${autoClickSteps.length}] element #${key} not found`);
+                        console.warn(`[${tag} ${index + 1}/${steps.length}] element #${key} not found`);
                     }
-                    runAutoClickStep(index + 1);
-                }, delay);
+                    runStep(index + 1);
+                };
+                if (syncZeroDelay && delay === 0) {
+                    exec();
+                } else {
+                    setTimeout(exec, delay);
+                }
             };
-            runAutoClickStep(0);
+            runStep(0);
+        }
+
+        // --- 点击连跳面板 (保留 User Gesture) ---
+        const SEQ_STORAGE_KEY = 'pure_link_test_click_seq';
+        const SEQ_INTERVAL_STORAGE_KEY = 'pure_link_test_click_interval';
+        const seqInputEl = document.querySelector('#seq-input');
+        const seqIntervalEl = document.querySelector('#seq-interval');
+        const seqSelectEl = document.querySelector('#seq-key-select');
+        const seqClearBtnEl = document.querySelector('#seq-clear-btn');
+        const seqChipsEl = document.querySelector('#seq-chips');
+        const seqRunBtnEl = document.querySelector('#seq-run-btn');
+
+        // 填充下拉选项（按 buttonsConfig 原分组展示全部带 key 的按钮）
+        let currentOptGroup = null;
+        for (const item of buttonsConfig) {
+            if (!item.key && !item.link && !item.action) {
+                currentOptGroup = document.createElement('optgroup');
+                currentOptGroup.label = item.name;
+                seqSelectEl.appendChild(currentOptGroup);
+                continue;
+            }
+            if (!item.key) continue;
+            const opt = document.createElement('option');
+            opt.value = item.key;
+            opt.textContent = `${item.key} (${item.name})`;
+            (currentOptGroup || seqSelectEl).appendChild(opt);
+        }
+
+        function appendSeqKey(key) {
+            if (!key) return;
+            const current = seqInputEl.value.trim();
+            seqInputEl.value = current ? `${current},${key}` : key;
+            syncSeqPanelState();
+        }
+
+        const quickKeys = ['m_scheme', 't_scheme', 'lite_scheme', 'coin_scheme', 'm_onelink', 't_onelink', 't_intent'];
+        for (const qk of quickKeys) {
+            const chip = document.createElement('button');
+            chip.type = 'button';
+            chip.className = 'seq-chip';
+            chip.textContent = `+${qk}`;
+            chip.addEventListener('click', () => appendSeqKey(qk));
+            seqChipsEl.appendChild(chip);
+        }
+
+        function getClickPanelSteps() {
+            const interval = parseNonNegativeNumber(seqIntervalEl.value, 50);
+            return parseClickSteps([seqInputEl.value], { firstDelay: 0, defaultInterval: interval });
+        }
+
+        function syncSeqPanelState() {
+            seqInputEl.style.height = 'auto';
+            seqInputEl.style.height = `${Math.max(44, seqInputEl.scrollHeight)}px`;
+            const steps = getClickPanelSteps();
+            if (steps.length === 0) {
+                seqRunBtnEl.disabled = true;
+                seqRunBtnEl.textContent = 'Click Jump Sequence (请先输入或选择 key)';
+            } else {
+                seqRunBtnEl.disabled = false;
+                const preview = steps
+                    .map((s, idx) => (idx === 0 && s.delay === 0 ? s.key : `${s.delay}ms → ${s.key}`))
+                    .join(' → ');
+                seqRunBtnEl.textContent = `Click Jump: ${preview}`;
+            }
+            try {
+                localStorage.setItem(SEQ_STORAGE_KEY, seqInputEl.value);
+                localStorage.setItem(SEQ_INTERVAL_STORAGE_KEY, seqIntervalEl.value);
+            } catch (_) {}
+        }
+
+        // 优先从 URL clickKey / clickInterval 预填，其次回落 autoClickKey / localStorage
+        const clickKeyParams = searchParams.getAll('clickKey');
+        const autoClickKeyParams = searchParams.getAll('autoClickKey');
+        const urlClickInterval = searchParams.get('clickInterval');
+        let savedSeq = '';
+        let savedInterval = '';
+        try {
+            savedSeq = localStorage.getItem(SEQ_STORAGE_KEY) || '';
+            savedInterval = localStorage.getItem(SEQ_INTERVAL_STORAGE_KEY) || '';
+        } catch (_) {}
+
+        if (clickKeyParams.length > 0) {
+            seqInputEl.value = clickKeyParams.join(',');
+        } else if (autoClickKeyParams.length > 0) {
+            seqInputEl.value = autoClickKeyParams.join(',');
+        } else if (savedSeq) {
+            seqInputEl.value = savedSeq;
+        }
+
+        if (urlClickInterval !== null && urlClickInterval !== '') {
+            seqIntervalEl.value = String(parseNonNegativeNumber(urlClickInterval, 50));
+        } else if (savedInterval !== '') {
+            seqIntervalEl.value = String(parseNonNegativeNumber(savedInterval, 50));
+        }
+
+        seqSelectEl.addEventListener('change', (e) => {
+            const chosen = e.target.value;
+            if (chosen) {
+                appendSeqKey(chosen);
+                e.target.value = '';
+            }
+        });
+        seqInputEl.addEventListener('input', syncSeqPanelState);
+        seqIntervalEl.addEventListener('input', syncSeqPanelState);
+        seqClearBtnEl.addEventListener('click', () => {
+            seqInputEl.value = '';
+            syncSeqPanelState();
+        });
+        seqRunBtnEl.addEventListener('click', () => {
+            const steps = getClickPanelSteps();
+            runClickSequence(steps, { tag: 'clickJump', syncZeroDelay: true });
+        });
+        syncSeqPanelState();
+
+        // --- 页面加载自动静默连跳 (autoClickKey) ---
+        const autoClickDelay = parseNonNegativeNumber(searchParams.get('autoClickDelay'), 0);
+        const autoClickInterval = parseNonNegativeNumber(searchParams.get('autoClickInterval'), 50);
+        const autoClickSteps = parseClickSteps(autoClickKeyParams, {
+            firstDelay: autoClickDelay,
+            defaultInterval: autoClickInterval,
+        });
+        if (autoClickSteps.length > 0) {
+            runClickSequence(autoClickSteps, { tag: 'autoClick', syncZeroDelay: false });
         }
     </script>
 </body>
