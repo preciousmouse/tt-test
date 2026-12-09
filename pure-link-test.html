@@ -508,12 +508,49 @@
         }
 
         const searchParams = new URL(location.href).searchParams;
-        const autoClickKey = searchParams.get('autoClickKey');
-        const autoClickDelay = Number(searchParams.get('autoClickDelay')) ?? 0;
-        if(autoClickKey){
-            setTimeout(()=>{
-                document.querySelector(`#${autoClickKey}`)?.click?.();
-            }, autoClickDelay);
+        function parseNonNegativeNumber(raw, fallback) {
+            if (raw === null || raw === '') return fallback;
+            const num = Number(raw);
+            return Number.isFinite(num) && num >= 0 ? num : fallback;
+        }
+
+        const autoClickDelay = parseNonNegativeNumber(searchParams.get('autoClickDelay'), 0);
+        const autoClickInterval = parseNonNegativeNumber(searchParams.get('autoClickInterval'), 50);
+
+        // 支持:
+        // 1. 单个 key: ?autoClickKey=m_scheme
+        // 2. 逗号分隔按顺序连续触发: ?autoClickKey=m_scheme,lite_scheme,m_onelink
+        // 3. 重复参数: ?autoClickKey=m_scheme&autoClickKey=lite_scheme
+        // 4. 单步自定义前置延迟(ms): ?autoClickKey=500:m_scheme,50:lite_scheme,300:m_onelink
+        const autoClickSteps = searchParams
+            .getAll('autoClickKey')
+            .flatMap((val) => val.split(','))
+            .map((item) => item.trim())
+            .filter(Boolean)
+            .map((token, index) => {
+                const match = token.match(/^(\d+(?:\.\d+)?):(.+)$/);
+                const key = match ? match[2].trim() : token;
+                const defaultWait = index === 0 ? autoClickDelay : autoClickInterval;
+                const delay = match ? Number(match[1]) : defaultWait;
+                return { key, delay };
+            });
+
+        if (autoClickSteps.length > 0) {
+            const runAutoClickStep = (index) => {
+                if (index >= autoClickSteps.length) return;
+                const { key, delay } = autoClickSteps[index];
+                setTimeout(() => {
+                    const targetBtn = document.getElementById(key);
+                    if (targetBtn) {
+                        console.log(`[autoClick ${index + 1}/${autoClickSteps.length}] click #${key} (after ${delay}ms)`);
+                        targetBtn.click();
+                    } else {
+                        console.warn(`[autoClick ${index + 1}/${autoClickSteps.length}] element #${key} not found`);
+                    }
+                    runAutoClickStep(index + 1);
+                }, delay);
+            };
+            runAutoClickStep(0);
         }
     </script>
 </body>
