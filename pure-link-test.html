@@ -334,6 +334,7 @@
         const onelink_param_str = 'pid=tiktok_share&c=graphic_7374872651497573665&af_adset_id=7212990523900888110_copy&click=0&tap_target=login_popup&_d=secCgYIASAHKAESPgo8vDQEektRaYITfHjCQ6ucZed7J5yN%2Fh57NiHU3u6sjXHZxxA%2BpdFCtibnfn5P1MTjQDr6%2FSwsmDMz88psGgA%3D&embed_source=&ug_source=&ug_campaign=&wid=7451585720806884872&rid=20838449535029629590&vid=&vidab=73229290%2C70508271%2C72783097%2C72923695%2C73125895%2C73153475%2C73167672%2C73205493%2C73234258%2C72891515%2C73004916&seo_vidab=&smartui_instance_id=7445217363210797057%2C7439152838858506256%2C7439151652231217168%2C7272209506837217281&release=1.0.0.6904&lvid=&jump_time=1735032171743&af_adset=pwa&af_ad_id=no_referrer&tt_ug_share_gp_flag=1&af_dp=';
         const M_onelink_template = `https://snssdk1233.onelink.me/bIdt?${onelink_param_str}`;
         const T_onelink_template = `https://snssdk1180.onelink.me/BAuo?${onelink_param_str}`;
+        const T_b1_onelink_template = `https://snssdk1180b1.onelink.me/Do4o?${onelink_param_str}`;
         const Lite_onelink_template = `https://snssdk1340.onelink.me/k3Nj?${onelink_param_str}`;
         const Coin_onelink_template = `https://snssdk473824.onelink.me/4P4E?${onelink_param_str}`;
         const Pro_onelink_template = `https://snssdk473824.onelink.me/EGgf?${onelink_param_str}`;
@@ -343,6 +344,7 @@
             const onelink_template = {
                 m: M_onelink_template,
                 t: T_onelink_template,
+                t_b1: T_b1_onelink_template,
                 lite: Lite_onelink_template,
                 coin: Coin_onelink_template,
                 pro: Pro_onelink_template,
@@ -350,6 +352,7 @@
             const fillScheme = customScheme ?? {
                 m: M_scheme,
                 t: T_scheme,
+                t_b1: T_scheme,
                 lite: Lite_scheme,
                 coin: Coin_scheme,
                 pro: Pro_scheme,
@@ -480,6 +483,7 @@
         }
 
         const buttonsConfig = [
+            {key: 't_b1_onelink', name: 'T b1 onelink (snssdk1180b1/Do4o)', link: () => getOnelink({appType: 't_b1'}) },
             {key: 'web_redirect_to_m_onelink', name: 'web_redirect -> M onelink (snssdk1233 UL test)', link: () => getWebRedirectToOnelink('m') },
             {key: 'web_redirect_to_t_onelink', name: 'web_redirect -> T onelink (snssdk1180 UL test)', link: () => getWebRedirectToOnelink('t') },
             { name: '⬇️ Store Lift (webother_store_lift) ⬇️' },
