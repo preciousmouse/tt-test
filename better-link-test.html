@@ -1,0 +1,1844 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=0,viewport-fit=cover" />
+  <title>唤端跳转测试（非技术版）</title>
+  <style>
+    :root {
+      --bg: #f4f1ec;
+      --ink: #1c1917;
+      --muted: #57534e;
+      --card: #fffdf9;
+      --line: #e7e0d6;
+      --accent: #c2410c;
+      --accent-soft: #ffedd5;
+      --ok: #166534;
+      --ok-soft: #dcfce7;
+      --warn: #92400e;
+      --warn-soft: #fef3c7;
+      --chip: #f5f5f4;
+      --shadow: 0 1px 2px rgba(28, 25, 23, 0.06), 0 8px 24px rgba(28, 25, 23, 0.06);
+      --radius: 14px;
+      --font: "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      color: var(--ink);
+      background:
+        radial-gradient(1200px 500px at 10% -10%, #ffe8d6 0%, transparent 55%),
+        radial-gradient(900px 420px at 100% 0%, #efe6d8 0%, transparent 50%),
+        var(--bg);
+      font-family: var(--font);
+      line-height: 1.55;
+      padding: 16px 14px 120px;
+    }
+
+    .wrap {
+      width: min(720px, 100%);
+      margin: 0 auto;
+    }
+
+    .hero {
+      padding: 18px 4px 10px;
+    }
+
+    .hero-kicker {
+      display: inline-block;
+      margin-bottom: 8px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: 26px;
+      line-height: 1.25;
+      letter-spacing: -0.02em;
+    }
+
+    .hero p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .glossary {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin: 14px 0 18px;
+    }
+
+    .glossary-item {
+      padding: 10px 12px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: rgba(255, 253, 249, 0.8);
+      font-size: 12px;
+    }
+
+    .glossary-item strong {
+      display: block;
+      margin-bottom: 2px;
+      font-size: 13px;
+    }
+
+    .control-card {
+      margin-bottom: 10px;
+      padding: 12px 14px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: rgba(255, 253, 249, 0.96);
+      box-shadow: var(--shadow);
+    }
+
+    .card-sub {
+      display: block;
+      margin-top: 2px;
+      font-size: 12px;
+      font-weight: 400;
+      color: var(--muted);
+    }
+
+    .mini-bar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 30;
+      padding: 8px 12px;
+      border-bottom: 1px solid var(--line);
+      background: rgba(255, 253, 249, 0.95);
+      backdrop-filter: blur(10px);
+      box-shadow: 0 4px 16px rgba(28, 25, 23, 0.08);
+      transform: translateY(-105%);
+      transition: transform 0.2s ease;
+    }
+
+    .mini-bar.show {
+      transform: translateY(0);
+    }
+
+    .mini-bar-inner {
+      width: min(720px, 100%);
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .mini-bar-info {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .mini-bar-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .mini-btn {
+      height: 30px;
+      padding: 0 10px;
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .mini-btn-ghost {
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--ink);
+    }
+
+    .mini-btn-primary {
+      border: 0;
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .mini-btn-primary:disabled {
+      background: #d6d3d1;
+      cursor: not-allowed;
+    }
+
+    .section-nav {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding: 2px 0 6px;
+      margin-bottom: 6px;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+    }
+
+    .section-nav::-webkit-scrollbar {
+      display: none;
+    }
+
+    .section-nav a {
+      flex-shrink: 0;
+      padding: 6px 10px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: rgba(255, 253, 249, 0.9);
+      color: var(--ink);
+      font-size: 12px;
+      font-weight: 600;
+      text-decoration: none;
+    }
+
+    .toolbar-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+      cursor: pointer;
+    }
+
+    .toolbar-row:last-child { margin-bottom: 0; }
+
+    .domain-label {
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .domain-badge {
+      display: inline-block;
+      margin-left: 6px;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: #e7f0ff;
+      color: #1d4ed8;
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .domain-badge.alt {
+      background: #ffe4e6;
+      color: #be123c;
+    }
+
+    .switch {
+      position: relative;
+      width: 44px;
+      height: 24px;
+      flex-shrink: 0;
+    }
+
+    .switch input {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      margin: 0;
+      opacity: 0;
+      width: 100%;
+      height: 100%;
+      cursor: pointer;
+    }
+
+    .slider {
+      position: absolute;
+      inset: 0;
+      background: #d6d3d1;
+      border-radius: 999px;
+      transition: 0.2s;
+      cursor: pointer;
+    }
+
+    .slider::before {
+      content: "";
+      position: absolute;
+      width: 18px;
+      height: 18px;
+      left: 3px;
+      bottom: 3px;
+      background: #fff;
+      border-radius: 50%;
+      transition: 0.2s;
+    }
+
+    .switch input:checked + .slider {
+      background: var(--accent);
+    }
+
+    .switch input:checked + .slider::before {
+      transform: translateX(20px);
+    }
+
+    .seq-drawer {
+      padding: 0;
+    }
+
+    .seq-drawer-summary {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 14px;
+      list-style: none;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 700;
+      user-select: none;
+    }
+
+    .seq-drawer-summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .seq-drawer-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .seq-count-badge {
+      display: none;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .seq-count-badge.show {
+      display: inline-block;
+    }
+
+    .expand-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 10px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: #fff;
+      color: var(--ink);
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .expand-arrow {
+      display: inline-block;
+      transition: transform 0.2s ease;
+      font-size: 11px;
+    }
+
+    .seq-drawer[open] > .seq-drawer-summary .expand-arrow,
+    .silent-box[open] > .silent-summary .expand-arrow {
+      transform: rotate(180deg);
+    }
+
+    .seq-drawer-body {
+      padding: 0 14px 14px;
+      border-top: 1px dashed var(--line);
+    }
+
+    .seq-box {
+      margin-top: 12px;
+    }
+
+    .seq-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .seq-interval {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      font-weight: 400;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .seq-interval input {
+      width: 64px;
+      height: 28px;
+      padding: 0 6px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      font-size: 13px;
+    }
+
+    .seq-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      min-height: 44px;
+      margin-bottom: 8px;
+      padding: 8px;
+      border: 1px dashed var(--line);
+      border-radius: 8px;
+      background: #fff;
+    }
+
+    .seq-chips.empty::before {
+      content: attr(data-empty);
+      color: #a8a29e;
+      font-size: 12px;
+      line-height: 28px;
+    }
+
+    .seq-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      max-width: 100%;
+      padding: 5px 8px 5px 10px;
+      border-radius: 999px;
+      background: #1c1917;
+      color: #fff;
+      font-size: 12px;
+      font-weight: 600;
+      line-height: 1.3;
+    }
+
+    .seq-chip span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .seq-chip-index {
+      flex-shrink: 0;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.2);
+      text-align: center;
+      font-size: 10px;
+      line-height: 16px;
+    }
+
+    .seq-chip-remove {
+      flex-shrink: 0;
+      width: 18px;
+      height: 18px;
+      border: 0;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.16);
+      color: #fff;
+      font-size: 14px;
+      line-height: 1;
+      cursor: pointer;
+    }
+
+    .seq-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .silent-box {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border: 1px solid #fed7aa;
+      border-radius: 12px;
+      background: linear-gradient(180deg, #fff7ed 0%, #fffbeb 100%);
+    }
+
+    .silent-summary {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      list-style: none;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .silent-summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .silent-summary-hint {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--accent);
+    }
+
+    .silent-box[open] .silent-summary {
+      margin-bottom: 8px;
+    }
+
+    .silent-box .guide {
+      margin-bottom: 10px;
+    }
+
+    .silent-fields {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .silent-field {
+      display: grid;
+      gap: 4px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .silent-field input,
+    .silent-field select {
+      height: 34px;
+      padding: 0 8px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+      color: var(--ink);
+      font-size: 13px;
+    }
+
+    .silent-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .silent-actions .btn-primary,
+    .silent-actions .btn-ghost {
+      flex: 1 1 140px;
+    }
+
+    .silent-result {
+      display: none;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px dashed #fdba74;
+    }
+
+    .silent-result.show { display: block; }
+
+    .silent-url {
+      width: 100%;
+      min-height: 64px;
+      margin-bottom: 8px;
+      padding: 8px 10px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      resize: vertical;
+      font-family: var(--mono);
+      font-size: 11px;
+      line-height: 1.4;
+      background: #fff;
+      word-break: break-all;
+    }
+
+    .silent-qr-wrap {
+      display: none;
+      justify-content: center;
+      padding: 10px;
+      border-radius: 10px;
+      background: #fff;
+      border: 1px solid var(--line);
+    }
+
+    .silent-qr-wrap.show {
+      display: flex;
+    }
+
+    .auto-banner {
+      display: none;
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      margin: -16px -14px 14px;
+      padding: 14px 14px 16px;
+      background: #1c1917;
+      color: #fff;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+    }
+
+    .auto-banner.show { display: block; }
+
+    .auto-banner-inner {
+      width: min(720px, 100%);
+      margin: 0 auto;
+    }
+
+    .auto-banner h2 {
+      margin: 0 0 6px;
+      font-size: 16px;
+    }
+
+    .auto-banner p {
+      margin: 0 0 10px;
+      color: #d6d3d1;
+      font-size: 13px;
+    }
+
+    .auto-path {
+      margin: 0 0 12px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.08);
+      color: #fdba74;
+      font-size: 12px;
+      line-height: 1.45;
+      word-break: break-word;
+    }
+
+    .auto-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .btn-cancel {
+      height: 36px;
+      padding: 0 14px;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      border-radius: 8px;
+      background: transparent;
+      color: #fff;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    .btn-go-now {
+      height: 36px;
+      padding: 0 14px;
+      border: 0;
+      border-radius: 8px;
+      background: var(--accent);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 24px;
+      z-index: 50;
+      transform: translateX(-50%) translateY(12px);
+      padding: 10px 14px;
+      border-radius: 999px;
+      background: #1c1917;
+      color: #fff;
+      font-size: 13px;
+      opacity: 0;
+      pointer-events: none;
+      transition: 0.2s ease;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .btn-ghost,
+    .btn-primary,
+    .btn-add,
+    .jump-btn {
+      border: 0;
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    .btn-ghost {
+      height: 36px;
+      padding: 0 12px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+      color: var(--ink);
+      font-size: 13px;
+    }
+
+    .btn-primary {
+      flex: 1;
+      min-height: 36px;
+      padding: 8px 12px;
+      border-radius: 8px;
+      background: var(--accent);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 700;
+      line-height: 1.35;
+      white-space: normal;
+    }
+
+    .btn-primary:disabled {
+      background: #d6d3d1;
+      cursor: not-allowed;
+    }
+
+    .status {
+      margin-top: 8px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: #1c1917;
+      color: #bbf7d0;
+      font-family: var(--mono);
+      font-size: 11px;
+      word-break: break-all;
+    }
+
+    .section {
+      margin: 16px 0;
+      scroll-margin-top: 56px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--card);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .section-head {
+      padding: 14px 14px 10px;
+      border-bottom: 1px solid var(--line);
+      background: linear-gradient(180deg, #fffaf3 0%, #fffdf9 100%);
+    }
+
+    .section-head h2 {
+      margin: 0 0 6px;
+      font-size: 17px;
+      letter-spacing: -0.01em;
+    }
+
+    .section-tag {
+      display: inline-block;
+      margin-bottom: 6px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .tag-scheme { background: #e0e7ff; color: #3730a3; }
+    .tag-onelink { background: #fce7f3; color: #9d174d; }
+    .tag-applink { background: #dbeafe; color: #1e40af; }
+    .tag-combo { background: var(--warn-soft); color: var(--warn); }
+
+    .guide {
+      margin: 0;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .guide strong {
+      color: var(--ink);
+      font-weight: 650;
+    }
+
+    .expect {
+      margin-top: 8px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: var(--ok-soft);
+      color: var(--ok);
+      font-size: 12px;
+    }
+
+    .section-body {
+      padding: 12px;
+      display: grid;
+      gap: 10px;
+    }
+
+    .jump-card {
+      display: grid;
+      gap: 8px;
+      padding: 12px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: #fff;
+    }
+
+    .jump-title {
+      font-size: 14px;
+      font-weight: 700;
+      line-height: 1.35;
+    }
+
+    .jump-desc {
+      margin: 0;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .jump-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .pill {
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--chip);
+      color: var(--muted);
+      font-size: 11px;
+    }
+
+    .pill.exclusive { background: #ffedd5; color: #9a3412; }
+    .pill.multi { background: #e0e7ff; color: #3730a3; }
+
+    .jump-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .jump-btn {
+      flex: 1;
+      min-height: 40px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: #1c1917;
+      color: #fff;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .btn-add {
+      width: 40px;
+      min-height: 40px;
+      border-radius: 10px;
+      border: 1px dashed var(--line);
+      background: #faf8f5;
+      color: var(--muted);
+      font-size: 16px;
+      font-weight: 600;
+      line-height: 1;
+    }
+
+    .preset-list {
+      display: grid;
+      gap: 8px;
+    }
+
+    .preset-item {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: #fff;
+    }
+
+    .preset-item p {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .preset-item strong {
+      font-size: 13px;
+    }
+
+    .preset-item button {
+      flex-shrink: 0;
+      height: 34px;
+      padding: 0 12px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .footnote {
+      margin: 18px 4px 0;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .footnote a {
+      color: var(--accent);
+    }
+
+    @media (max-width: 480px) {
+      .glossary { grid-template-columns: 1fr; }
+      .silent-fields { grid-template-columns: 1fr; }
+      h1 { font-size: 22px; }
+      .auto-banner { margin: -16px -14px 14px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="auto-banner" class="auto-banner" aria-live="polite">
+    <div class="auto-banner-inner">
+      <h2 id="auto-banner-title">即将自动跳转</h2>
+      <p id="auto-banner-desc">打开页面后会按预设顺序自动尝试拉活，无需再点按钮。</p>
+      <div id="auto-banner-path" class="auto-path"></div>
+      <div class="auto-actions">
+        <button type="button" id="auto-cancel-btn" class="btn-cancel">取消自动跳转</button>
+        <button type="button" id="auto-go-btn" class="btn-go-now">马上开始</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="mini-bar" class="mini-bar" aria-hidden="true">
+    <div class="mini-bar-inner">
+      <div class="mini-bar-info">
+        <span id="mini-bar-count">连跳 · 0 步</span>
+      </div>
+      <div class="mini-bar-actions">
+        <button type="button" id="mini-clear-btn" class="mini-btn mini-btn-ghost">清空</button>
+        <button type="button" id="mini-top-btn" class="mini-btn mini-btn-ghost">配置</button>
+        <button type="button" id="mini-run-btn" class="mini-btn mini-btn-primary" disabled>开始连跳</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="wrap">
+    <header class="hero">
+      <span class="hero-kicker">给非技术同学用的唤端测试页</span>
+      <h1>链接跳转怎么测</h1>
+      <p>点「立即跳转」看能不能打开 App；点「+」排好顺序后，可在本页连跳，或生成「进页面自动跳转」的手机链接 / 二维码。</p>
+    </header>
+
+    <div class="glossary">
+      <div class="glossary-item"><strong>M 包</strong>TikTok 主包之一，常见于部分国家的应用商店</div>
+      <div class="glossary-item"><strong>T 包</strong>TikTok 主包之一，常见于另一些国家的应用商店</div>
+      <div class="glossary-item"><strong>Lite</strong>TikTok Lite；国际线（ROW）和美国线（US）不完全一样</div>
+      <div class="glossary-item"><strong>Coin / Pro / M2</strong>地区或业务线特殊包，按你要测的场景选用</div>
+    </div>
+
+    <div class="control-card">
+      <label class="toolbar-row" for="onelink-domain-switch">
+        <span class="domain-label">
+          <strong>OneLink 域名</strong>
+          <span id="onelink-domain-text" class="domain-badge">onelink.me</span>
+          <span class="card-sub">全局生效，只影响 OneLink 链接</span>
+        </span>
+        <span class="switch">
+          <input type="checkbox" id="onelink-domain-switch" />
+          <span class="slider"></span>
+        </span>
+      </label>
+    </div>
+
+    <details id="seq-drawer" class="control-card seq-drawer">
+      <summary class="seq-drawer-summary">
+        <span>
+          连跳 / 进页面自动跳转
+          <span class="card-sub">按顺序多次跳转，或生成进页面自动跳转链接</span>
+        </span>
+        <span class="seq-drawer-right">
+          <span id="seq-count-badge" class="seq-count-badge"></span>
+          <span class="expand-pill">
+            <span id="seq-drawer-hint">展开</span>
+            <span class="expand-arrow" aria-hidden="true">▾</span>
+          </span>
+        </span>
+      </summary>
+
+      <div class="seq-drawer-body">
+        <div class="seq-box">
+          <div class="seq-title">
+            <span>测试顺序</span>
+            <label class="seq-interval">
+              每步间隔(ms)
+              <input type="number" id="seq-interval" min="0" value="50" />
+            </label>
+          </div>
+          <div id="seq-chips" class="seq-chips empty" data-empty="还没选链接。到下面点「+」加入，或用「常用连跳姿势」。"></div>
+          <div class="seq-actions">
+            <button type="button" id="seq-clear-btn" class="btn-ghost">清空</button>
+            <button type="button" id="seq-run-btn" class="btn-primary">在本页开始连跳</button>
+          </div>
+        </div>
+
+        <details id="silent-box" class="silent-box">
+          <summary class="silent-summary">
+            <span>进页面自动跳转（发给手机用）</span>
+            <span class="expand-pill">
+              <span class="silent-summary-hint">展开</span>
+              <span class="expand-arrow" aria-hidden="true">▾</span>
+            </span>
+          </summary>
+          <p class="guide">不用手改网址参数。排好上面的顺序 → 设好等待时间 → 复制链接或扫二维码，用手机系统浏览器打开即可自动按序拉活。</p>
+          <div class="silent-fields">
+            <label class="silent-field">
+              打开后等待
+              <select id="silent-delay">
+                <option value="0">马上开始</option>
+                <option value="1000" selected>等 1 秒（推荐）</option>
+                <option value="2000">等 2 秒</option>
+                <option value="3000">等 3 秒</option>
+              </select>
+            </label>
+            <label class="silent-field">
+              进页面自动跳转的每步间隔
+              <select id="silent-interval">
+                <option value="0">无间隔</option>
+                <option value="50" selected>50ms（推荐）</option>
+                <option value="100">100ms</option>
+                <option value="300">300ms</option>
+                <option value="500">500ms</option>
+              </select>
+            </label>
+          </div>
+          <div class="silent-actions">
+            <button type="button" id="silent-copy-btn" class="btn-primary">复制进页面自动跳转链接</button>
+            <button type="button" id="silent-qr-btn" class="btn-ghost">显示二维码</button>
+          </div>
+          <div id="silent-result" class="silent-result">
+            <textarea id="silent-url" class="silent-url" readonly rows="3"></textarea>
+            <div id="silent-qr-wrap" class="silent-qr-wrap">
+              <canvas id="silent-qr" width="180" height="180"></canvas>
+            </div>
+          </div>
+        </details>
+      </div>
+    </details>
+
+    <div id="jump-status" class="status" style="margin: 0 0 12px;">就绪 | 点击次数: 0</div>
+
+    <nav id="section-nav" class="section-nav" aria-label="测试分区目录"></nav>
+
+    <div id="sections"></div>
+
+    <p class="footnote">
+      需要看原始 key、完整参数矩阵时，请用
+      <a href="./pure-link-test.html">pure-link-test.html</a>。
+      本页的命名和覆盖范围，对齐客户端静态配置里的 Scheme / Applink / OneLink 能力表。
+    </p>
+  </div>
+  <div id="toast" class="toast" role="status"></div>
+
+  <script src="https://unpkg.com/vconsole@latest/dist/vconsole.min.js"></script>
+  <script src="https://unpkg.com/qrcode@1.5.3/build/qrcode.min.js"></script>
+  <script>
+    var vConsole = new window.VConsole();
+  </script>
+  <script>
+    const scheme_param_str = 'refer=web&gd_label=click_wap_login_popup&page_name=reflow_graphic&params_url=https%3A%2F%2Fwww.tiktok.com%2F%40puffo.il.gatto%2Fphoto%2F7374872651497573665%3F_r%3D1%26_t%3D8rbRC1WENSN%26lang%3Den%26mockRam%3D3%26target%3Dlogin_popup%26rid%3D20838449535029629590%26vidab%3D73229290%252C70508271%252C72783097%252C72923695%252C73125895%252C73153475%252C73167672%252C73205493%252C73234258%252C72891515%252C73004916%26click_item_id%3D7374872651497573665&_r=1&lang=en&mockRam=3&_d=secCgYIASAHKAESPgo8vDQEektRaYITfHjCQ6ucZed7J5yN%2Fh57NiHU3u6sjXHZxxA%2BpdFCtibnfn5P1MTjQDr6%2FSwsmDMz88psGgA%3D&checksum=3b275841ec98d1813d873dbf194a4c17e4461c74a246d9e78e351384fd45e4cc&link_reflow_popup_iteration_sharer=%7B%22follow_to_play_duration%22%3A-1%2C%22profile_clickable%22%3A1%2C%22dynamic_cover%22%3A1%2C%22click_empty_to_play%22%3A1%7D&preview_pb=0&sec_user_id=MS4wLjABAAAAhdt-6x8jd0kxuwws25v2wuHFkORK1NA6HKGl2UlZSPz-JABb-8JOkOlMeK8ZGsNB&share_app_id=1233&share_item_id=7415227144336411909&share_link_id=C2CBE046-C385-4CD9-86FB-04398D4DDA9A&sharer_language=zh&social_share_type=0&source=h5_m&timestamp=1732268469&tt_from=copy&u_code=e7357bfmi6i15a&ug_btm=b8727%2Cb2001&user_id=7212990523900888110&utm_campaign=client_share&utm_medium=ios&utm_source=copy&referer=pwa&wid=7451585720806884872&vidab=73229290%2C70508271%2C72783097%2C72923695%2C73125895%2C73153475%2C73167672%2C73205493%2C73234258%2C72891515%2C73004916&seo_vidab=&smartui_instance_id=7445217363210797057%2C7439152838858506256%2C7439151652231217168%2C7272209506837217281&release=1.0.0.6904&jump_time=1735032171743&is_sub_only_video=0&ug_source=&ug_campaign=&tt_ug_share_gp_flag=1';
+
+    function makeScheme(head) {
+      return `${head}://aweme/detail/7374872651497573665?${scheme_param_str}`;
+    }
+
+    const SCHEMES = {
+      m: makeScheme('snssdk1233'),
+      m_only: makeScheme('snssdkonly1233'),
+      t: makeScheme('snssdk1180'),
+      t_only: makeScheme('snssdkonly1180'),
+      lite: makeScheme('snssdk1340'),
+      lite_only: makeScheme('snssdkonly1340'),
+      lite_us: makeScheme('snssdk66215'),
+      coin: makeScheme('snssdk473824'),
+      pro: makeScheme('snssdk473824'),
+      m2: makeScheme('snssdkotl259'),
+      whee: makeScheme('snssdk364225'),
+      m_t: makeScheme('snssdkotl1233'),
+      m_t_m2: makeScheme('snssdkm21233'),
+      m_t_lite_us: makeScheme('snssdklitem21233'),
+      m2_lite_us: makeScheme('snssdk259'),
+      lite_row_us: makeScheme('snssdk1340'),
+    };
+
+    const DEFAULT_ONELINK_DOMAIN = 'onelink.me';
+    const ALT_ONELINK_DOMAIN = 'onelnk.com';
+    let currentOnelinkDomain = DEFAULT_ONELINK_DOMAIN;
+
+    const onelink_param_str = 'pid=tiktok_share&c=graphic_7374872651497573665&af_adset_id=7212990523900888110_copy&click=0&tap_target=login_popup&_d=secCgYIASAHKAESPgo8vDQEektRaYITfHjCQ6ucZed7J5yN%2Fh57NiHU3u6sjXHZxxA%2BpdFCtibnfn5P1MTjQDr6%2FSwsmDMz88psGgA%3D&embed_source=&ug_source=&ug_campaign=&wid=7451585720806884872&rid=20838449535029629590&vid=&vidab=73229290%2C70508271%2C72783097%2C72923695%2C73125895%2C73153475%2C73167672%2C73205493%2C73234258%2C72891515%2C73004916&seo_vidab=&smartui_instance_id=7445217363210797057%2C7439152838858506256%2C7439151652231217168%2C7272209506837217281&release=1.0.0.6904&lvid=&jump_time=1735032171743&af_adset=pwa&af_ad_id=no_referrer&tt_ug_share_gp_flag=1&af_dp=';
+
+    const ONELINK_TEMPLATES = {
+      m: `https://snssdk1233.onelink.me/bIdt?${onelink_param_str}`,
+      t: `https://snssdk1180.onelink.me/BAuo?${onelink_param_str}`,
+      t_b1: `https://snssdk1180b1.onelink.me/Do4o?${onelink_param_str}`,
+      lite: `https://snssdk1340.onelink.me/k3Nj?${onelink_param_str}`,
+      lite_us: `https://snssdk1340.onelink.me/WDq9?${onelink_param_str}`,
+      coin: `https://snssdk473824.onelink.me/4P4E?${onelink_param_str}`,
+      pro: `https://snssdk473824.onelink.me/EGgf?${onelink_param_str}`,
+      m2: `https://snssdk259.onelink.me/r291?${onelink_param_str}`,
+      whee: `https://snssdk364225.onelink.me/tzwf?${onelink_param_str}`,
+    };
+
+    const ONELINK_SCHEME_FILL = {
+      m: SCHEMES.m,
+      t: SCHEMES.t,
+      t_b1: SCHEMES.t,
+      lite: SCHEMES.lite,
+      lite_us: SCHEMES.lite_us,
+      coin: SCHEMES.coin,
+      pro: SCHEMES.pro,
+      m2: SCHEMES.m2,
+      whee: SCHEMES.whee,
+    };
+
+    function getOnelink(appType, { withShort = false, removeAfdp = false } = {}) {
+      const template = ONELINK_TEMPLATES[appType];
+      if (!template) return '';
+      const onelink = new URL(template);
+      onelink.hostname = onelink.hostname.replace(/\.onelink\.me$/, `.${currentOnelinkDomain}`);
+      if (!withShort && onelink.searchParams.has('af_dp') && onelink.searchParams.get('af_dp') === '') {
+        onelink.searchParams.set('af_dp', ONELINK_SCHEME_FILL[appType] || '');
+      }
+      if (removeAfdp) onelink.searchParams.delete('af_dp');
+      return onelink.toString();
+    }
+
+    const APPLINK_TEMPLATES = {
+      m_multi: 'https://app-va.tiktokv.com/redirect/?redirect_url=&short_dl=&decode_once=1',
+      t_multi: 'https://www.tiktokv.com/redirect/?redirect_url=&short_dl=&decode_once=1',
+      coin: 'https://www.tiktokv.com/lite_redirect/?redirect_url=&short_dl=&decode_once=1',
+      m_only: 'https://www.tiktokv.com/m_only_redirect/?redirect_url=&short_dl=&decode_once=1',
+      t_only: 'https://www.tiktokv.com/t_only_redirect/?redirect_url=&short_dl=&decode_once=1',
+      lite_only: 'https://www.tiktokv.com/lite_only_redirect/?redirect_url=&short_dl=&decode_once=1',
+      lite_us: 'https://www.tiktokv.com/litem2_otl_redirect/?redirect_url=&short_dl=&decode_once=1',
+      m2: 'https://www.tiktokv.com/m2_otl_redirect/?redirect_url=&short_dl=&decode_once=1',
+      whee: 'https://www.tiktokv.com/whee_only_redirect/?redirect_url=&short_dl=&decode_once=1',
+      m_t: 'https://www.tiktokv.com/m_otl_redirect/?redirect_url=&short_dl=&decode_once=1',
+      m_t_m2: 'https://www.tiktokv.com/m_m2_redirect/?redirect_url=&short_dl=&decode_once=1',
+      m_t_lite_us: 'https://www.tiktokv.com/m_litem2_redirect/?redirect_url=&short_dl=&decode_once=1',
+      m2_lite_us: 'https://www.tiktokv.com/m2_redirect/?redirect_url=&short_dl=&decode_once=1',
+      lite_row_us: 'https://www.tiktokv.com/litem2_redirect/?redirect_url=&short_dl=&decode_once=1',
+    };
+
+    const APPLINK_SCHEME_FILL = {
+      m_multi: SCHEMES.m,
+      t_multi: SCHEMES.t,
+      coin: SCHEMES.coin,
+      m_only: SCHEMES.m_only,
+      t_only: SCHEMES.t_only,
+      lite_only: SCHEMES.lite_only,
+      lite_us: SCHEMES.lite_us,
+      m2: SCHEMES.m2,
+      whee: SCHEMES.whee,
+      m_t: SCHEMES.m_t,
+      m_t_m2: SCHEMES.m_t_m2,
+      m_t_lite_us: SCHEMES.m_t_lite_us,
+      m2_lite_us: SCHEMES.m2_lite_us,
+      lite_row_us: SCHEMES.lite_row_us,
+    };
+
+    const APPLINK_ONELINK_FILL = {
+      m_multi: 'm',
+      t_multi: 't',
+      coin: 'coin',
+      m_only: 'm',
+      t_only: 't',
+      lite_only: 'lite',
+      lite_us: 'lite_us',
+      m2: 'm2',
+      whee: 'whee',
+      m_t: 'm',
+      m_t_m2: 'm',
+      m_t_lite_us: 'm',
+      m2_lite_us: 'm2',
+      lite_row_us: 'lite',
+    };
+
+    function getApplink(appType) {
+      const template = APPLINK_TEMPLATES[appType];
+      if (!template) return '';
+      const applink = new URL(template);
+      applink.searchParams.set('redirect_url', APPLINK_SCHEME_FILL[appType] || '');
+      const olKey = APPLINK_ONELINK_FILL[appType];
+      applink.searchParams.set('short_dl', olKey ? getOnelink(olKey, { withShort: true }) : '');
+      return applink.toString();
+    }
+
+    const SECTIONS = [
+      {
+        id: 'scheme-single',
+        tag: 'Scheme · 单包',
+        tagClass: 'tag-scheme',
+        title: 'Scheme：只拉某一个包',
+        guide: '用来测：手机已经装了某个 App，点一下能不能直接打开。如果完全没反应，先确认有没有装对包；也有可能是当前 App（比如飞书内置浏览器）拦了这种链接。',
+        expect: '怎么算过：装了对应包 → 直接进 App；没装 → 多数情况下没反应，也不会自动跳商店。',
+        items: [
+          { key: 'scheme_m', name: 'Scheme · 只拉 M 包', desc: '日常测 M 包优先用这个', scope: 'exclusive', packages: 'M', link: () => SCHEMES.m },
+          { key: 'scheme_m_only', name: 'Scheme · 只拉 M 包（only 链）', desc: '独占版协议头，专打 M 包', scope: 'exclusive', packages: 'M', link: () => SCHEMES.m_only },
+          { key: 'scheme_t', name: 'Scheme · 只拉 T 包', desc: '日常测 T 包优先用这个', scope: 'exclusive', packages: 'T', link: () => SCHEMES.t },
+          { key: 'scheme_t_only', name: 'Scheme · 只拉 T 包（only 链）', desc: '独占版协议头，专打 T 包', scope: 'exclusive', packages: 'T', link: () => SCHEMES.t_only },
+          { key: 'scheme_lite', name: 'Scheme · 只拉 Lite（ROW）包', desc: 'TikTok Lite 国际线', scope: 'exclusive', packages: 'Lite ROW', link: () => SCHEMES.lite },
+          { key: 'scheme_lite_only', name: 'Scheme · 只拉 Lite（ROW）包（only 链）', desc: 'Lite 国际线独占版', scope: 'exclusive', packages: 'Lite ROW', link: () => SCHEMES.lite_only },
+          { key: 'scheme_lite_us', name: 'Scheme · 只拉 Lite（US）包', desc: 'Lite 美国线', scope: 'exclusive', packages: 'Lite US', link: () => SCHEMES.lite_us },
+          { key: 'scheme_m2', name: 'Scheme · 只拉 M2 包', desc: '专打 M2', scope: 'exclusive', packages: 'M2', link: () => SCHEMES.m2 },
+          { key: 'scheme_coin', name: 'Scheme · 只拉 Coin / Pro 包', desc: 'Coin（日本）和 Pro（欧洲）共用，按你所在地区理解', scope: 'exclusive', packages: 'Coin / Pro', link: () => SCHEMES.coin },
+          { key: 'scheme_whee', name: 'Scheme · 只拉 Whee 包', desc: '专打 Whee', scope: 'exclusive', packages: 'Whee', link: () => SCHEMES.whee },
+        ],
+      },
+      {
+        id: 'scheme-multi',
+        tag: 'Scheme · 多包',
+        tagClass: 'tag-scheme',
+        title: 'Scheme：一条链登记多个包',
+        guide: '客户端配置里，这类链接挂了不止一个包。如果手机同时装了好几个，最终打开哪个，不单看这条链，还要看回流页怎么排。',
+        expect: '怎么算过：候选包里至少装了一个，就有机会被打开；同时装了多个时，以你手机实测为准。',
+        items: [
+          { key: 'scheme_m_t', name: 'Scheme · 支持拉 M + T', desc: '同时覆盖 M 和 T', scope: 'multi', packages: 'M / T', link: () => SCHEMES.m_t },
+          { key: 'scheme_m_t_m2', name: 'Scheme · 支持拉 M + T + M2', desc: '覆盖 M、T、M2', scope: 'multi', packages: 'M / T / M2', link: () => SCHEMES.m_t_m2 },
+          { key: 'scheme_m_t_lite_us', name: 'Scheme · 支持拉 M + T + Lite(US)', desc: '主包再加上 Lite 美国线', scope: 'multi', packages: 'M / T / Lite US', link: () => SCHEMES.m_t_lite_us },
+          { key: 'scheme_m2_lite_us', name: 'Scheme · 支持拉 M2 + Lite(US)', desc: 'M2 和 Lite 美国线', scope: 'multi', packages: 'M2 / Lite US', link: () => SCHEMES.m2_lite_us },
+          { key: 'scheme_lite_row_us', name: 'Scheme · 支持拉 Lite(ROW) + Lite(US)', desc: '两条 Lite 线都挂上', scope: 'multi', packages: 'Lite ROW / Lite US', link: () => SCHEMES.lite_row_us },
+        ],
+      },
+      {
+        id: 'onelink-single',
+        tag: 'OneLink · 单包',
+        tagClass: 'tag-onelink',
+        title: 'OneLink：单包拉活 / 拉新',
+        guide: 'OneLink 基本是单包的：M 的链接拉不起 T，反过来也一样。装了就能拉活；没装一般会去商店。页面顶部可以切换 onelink.me / onelnk.com。',
+        expect: '怎么算过：装了 → 打开对应 App；没装 → 进商店，或先看到 AppsFlyer 中间页。',
+        items: [
+          { key: 'onelink_m', name: 'OneLink · 只拉 M 包', desc: 'M 包主用 OneLink', scope: 'exclusive', packages: 'M', link: () => getOnelink('m') },
+          { key: 'onelink_t', name: 'OneLink · 只拉 T 包', desc: 'T 包主用 OneLink', scope: 'exclusive', packages: 'T', link: () => getOnelink('t') },
+          { key: 'onelink_t_b1', name: 'OneLink · 只拉 T 包（非主模板）', desc: '实验/非主模板，偏纯 schema 拉活', scope: 'exclusive', packages: 'T', link: () => getOnelink('t_b1') },
+          { key: 'onelink_lite', name: 'OneLink · 只拉 Lite（ROW）包', desc: 'Lite 国际线', scope: 'exclusive', packages: 'Lite ROW', link: () => getOnelink('lite') },
+          { key: 'onelink_lite_us', name: 'OneLink · 只拉 Lite（US）包', desc: 'Lite 美国线专用 path', scope: 'exclusive', packages: 'Lite US', link: () => getOnelink('lite_us') },
+          { key: 'onelink_coin', name: 'OneLink · 只拉 Coin 包', desc: 'Coin（日本）', scope: 'exclusive', packages: 'Coin', link: () => getOnelink('coin') },
+          { key: 'onelink_pro', name: 'OneLink · 只拉 Pro 包', desc: 'Pro（欧洲）', scope: 'exclusive', packages: 'Pro', link: () => getOnelink('pro') },
+          { key: 'onelink_m2', name: 'OneLink · 只拉 M2 包', desc: 'M2 专用', scope: 'exclusive', packages: 'M2', link: () => getOnelink('m2') },
+          { key: 'onelink_whee', name: 'OneLink · 只拉 Whee 包', desc: 'Whee 专用', scope: 'exclusive', packages: 'Whee', link: () => getOnelink('whee') },
+          { key: 'onelink_m_noafdp', name: 'OneLink · 只拉 M 包（去掉 af_dp）', desc: '用来对比：带不带深度链接参数', scope: 'exclusive', packages: 'M', link: () => getOnelink('m', { removeAfdp: true }) },
+          { key: 'onelink_t_noafdp', name: 'OneLink · 只拉 T 包（去掉 af_dp）', desc: '用来对比：带不带深度链接参数', scope: 'exclusive', packages: 'T', link: () => getOnelink('t', { removeAfdp: true }) },
+        ],
+      },
+      {
+        id: 'applink-single',
+        tag: 'Applink · 单包',
+        tagClass: 'tag-applink',
+        title: 'Applink：单包 https 中转',
+        guide: '先走一条 https 链接，再落到对应 App，更接近线上回流页的真实路径。建议用系统浏览器或备忘录打开；飞书、企微里有时会被拦。',
+        expect: '怎么算过：装了对应包 → 中转后进 App；没装 → 常常落到 OneLink 或商店。',
+        items: [
+          { key: 'applink_m_only', name: 'Applink · 只拉 M 包', desc: '经 m_only_redirect 中转', scope: 'exclusive', packages: 'M', link: () => getApplink('m_only') },
+          { key: 'applink_t_only', name: 'Applink · 只拉 T 包', desc: '经 t_only_redirect 中转', scope: 'exclusive', packages: 'T', link: () => getApplink('t_only') },
+          { key: 'applink_lite_only', name: 'Applink · 只拉 Lite（ROW）包', desc: '经 lite_only_redirect 中转', scope: 'exclusive', packages: 'Lite ROW', link: () => getApplink('lite_only') },
+          { key: 'applink_lite_us', name: 'Applink · 只拉 Lite（US）包', desc: '经 litem2_otl_redirect 中转', scope: 'exclusive', packages: 'Lite US', link: () => getApplink('lite_us') },
+          { key: 'applink_m2', name: 'Applink · 只拉 M2 包', desc: '经 m2_otl_redirect 中转', scope: 'exclusive', packages: 'M2', link: () => getApplink('m2') },
+          { key: 'applink_coin', name: 'Applink · 只拉 Coin / Pro 包', desc: '经 lite_redirect 中转（Coin/Pro 共用）', scope: 'exclusive', packages: 'Coin / Pro', link: () => getApplink('coin') },
+          { key: 'applink_whee', name: 'Applink · 只拉 Whee 包', desc: '经 whee_only_redirect 中转', scope: 'exclusive', packages: 'Whee', link: () => getApplink('whee') },
+        ],
+      },
+      {
+        id: 'applink-multi',
+        tag: 'Applink · 多包',
+        tagClass: 'tag-applink',
+        title: 'Applink：支持拉多个包的中转',
+        guide: '这条 https 中转在客户端登记时覆盖多个包。最终打开哪个，还是回流页说了算；本页帮你确认：这条中转链本身能不能跑通。',
+        expect: '怎么算过：候选包里装了一个，就有机会被打开；同时装多个时，以实测为准。',
+        items: [
+          { key: 'applink_m_multi', name: 'Applink · 支持拉 M / T / Lite 等多包（M 域名）', desc: '走 app-va.tiktokv.com/redirect/', scope: 'multi', packages: 'M / T / Lite / …', link: () => getApplink('m_multi') },
+          { key: 'applink_t_multi', name: 'Applink · 支持拉 M / T / Lite 等多包（T 域名）', desc: '走 www.tiktokv.com/redirect/', scope: 'multi', packages: 'M / T / Lite / …', link: () => getApplink('t_multi') },
+          { key: 'applink_m_t', name: 'Applink · 支持拉 M + T', desc: '走 m_otl_redirect', scope: 'multi', packages: 'M / T', link: () => getApplink('m_t') },
+          { key: 'applink_m_t_m2', name: 'Applink · 支持拉 M + T + M2', desc: '走 m_m2_redirect', scope: 'multi', packages: 'M / T / M2', link: () => getApplink('m_t_m2') },
+          { key: 'applink_m_t_lite_us', name: 'Applink · 支持拉 M + T + Lite(US)', desc: '走 m_litem2_redirect', scope: 'multi', packages: 'M / T / Lite US', link: () => getApplink('m_t_lite_us') },
+          { key: 'applink_m2_lite_us', name: 'Applink · 支持拉 M2 + Lite(US)', desc: '走 m2_redirect', scope: 'multi', packages: 'M2 / Lite US', link: () => getApplink('m2_lite_us') },
+          { key: 'applink_lite_row_us', name: 'Applink · 支持拉 Lite(ROW) + Lite(US)', desc: '走 litem2_redirect', scope: 'multi', packages: 'Lite ROW / Lite US', link: () => getApplink('lite_row_us') },
+        ],
+      },
+      {
+        id: 'combo-presets',
+        tag: '连跳 · 组合验证',
+        tagClass: 'tag-combo',
+        title: '常用连跳姿势',
+        guide: '线上经常是「先试 Scheme，不行再走 OneLink」。可「填入顺序」后在顶部连跳，或直接「复制进页面自动跳转链接」发给手机打开。',
+        expect: '怎么看：已经装了 App 时，往往第一下就进去了；没装时，更容易观察到后面的 OneLink / 商店兜底。',
+        presets: [
+          {
+            name: '先 M Scheme，再 M OneLink',
+            desc: '装了直接开，没装再拉新',
+            keys: ['scheme_m', 'onelink_m'],
+          },
+          {
+            name: '先 T Scheme，再 T OneLink',
+            desc: 'T 包同一套先后顺序',
+            keys: ['scheme_t', 'onelink_t'],
+          },
+          {
+            name: '先 M Scheme，再 Lite Scheme',
+            desc: '双包场景下，看谁先被系统接住',
+            keys: ['scheme_m', 'scheme_lite'],
+          },
+          {
+            name: '先 Lite Scheme，再 M Scheme',
+            desc: '把顺序反过来再测一遍',
+            keys: ['scheme_lite', 'scheme_m'],
+          },
+          {
+            name: '先 M Scheme，再 Lite Scheme，再 M OneLink',
+            desc: '双 Scheme 试完，再用 OneLink 兜底',
+            keys: ['scheme_m', 'scheme_lite', 'onelink_m'],
+          },
+          {
+            name: '先 Applink（多包），再对照 Scheme（只拉 M）',
+            desc: '对比 https 中转和纯协议头',
+            keys: ['applink_m_multi', 'scheme_m'],
+          },
+        ],
+      },
+    ];
+
+    const linkRegistry = {};
+    const SEQ_STORAGE_KEY = 'jump_guide_seq_keys';
+    const SEQ_INTERVAL_STORAGE_KEY = 'jump_guide_seq_interval';
+    let seqKeys = [];
+    let jumpClicks = 0;
+    let lastJumpStart = 0;
+    let lastJumpLabel = '就绪';
+    let jumpTimer = null;
+    let autoRunTimer = null;
+    let autoRunCancelled = false;
+
+    const seqDrawerEl = document.querySelector('#seq-drawer');
+    const seqCountBadgeEl = document.querySelector('#seq-count-badge');
+    const seqDrawerHintEl = document.querySelector('#seq-drawer-hint');
+    const miniBarEl = document.querySelector('#mini-bar');
+    const miniBarCountEl = document.querySelector('#mini-bar-count');
+    const miniClearBtn = document.querySelector('#mini-clear-btn');
+    const miniTopBtn = document.querySelector('#mini-top-btn');
+    const miniRunBtn = document.querySelector('#mini-run-btn');
+    const silentBoxEl = document.querySelector('#silent-box');
+    const silentSummaryHintEl = silentBoxEl.querySelector('.silent-summary-hint');
+    const sectionNavEl = document.querySelector('#section-nav');
+    const jumpStatusEl = document.querySelector('#jump-status');
+    let seqCardVisible = true;
+    const seqChipsEl = document.querySelector('#seq-chips');
+    const seqIntervalEl = document.querySelector('#seq-interval');
+    const seqRunBtnEl = document.querySelector('#seq-run-btn');
+    const domainSwitchEl = document.querySelector('#onelink-domain-switch');
+    const domainTextEl = document.querySelector('#onelink-domain-text');
+    const silentDelayEl = document.querySelector('#silent-delay');
+    const silentIntervalEl = document.querySelector('#silent-interval');
+    const silentCopyBtn = document.querySelector('#silent-copy-btn');
+    const silentQrBtn = document.querySelector('#silent-qr-btn');
+    const silentResultEl = document.querySelector('#silent-result');
+    const silentUrlEl = document.querySelector('#silent-url');
+    const silentQrWrap = document.querySelector('#silent-qr-wrap');
+    const silentQrCanvas = document.querySelector('#silent-qr');
+    const autoBannerEl = document.querySelector('#auto-banner');
+    const autoBannerTitleEl = document.querySelector('#auto-banner-title');
+    const autoBannerDescEl = document.querySelector('#auto-banner-desc');
+    const autoBannerPathEl = document.querySelector('#auto-banner-path');
+    const toastEl = document.querySelector('#toast');
+
+    function showToast(message) {
+      toastEl.textContent = message;
+      toastEl.classList.add('show');
+      clearTimeout(showToast._timer);
+      showToast._timer = setTimeout(() => toastEl.classList.remove('show'), 1800);
+    }
+
+    function displayName(key) {
+      return linkRegistry[key]?.name || key;
+    }
+
+    function formatPath(keys) {
+      return keys.map((key, idx) => `${idx + 1}. ${displayName(key)}`).join(' → ');
+    }
+
+    function renderJumpStatus(extra = '') {
+      const elapsed = lastJumpStart ? Date.now() - lastJumpStart : 0;
+      jumpStatusEl.textContent = `${lastJumpLabel} | 点击次数: ${jumpClicks} | 已过: ${elapsed}ms${extra ? ' | ' + extra : ''}`;
+    }
+
+    function jump(url, label) {
+      jumpClicks += 1;
+      lastJumpStart = Date.now();
+      lastJumpLabel = label || 'jump';
+      renderJumpStatus('跳转中');
+      if (jumpTimer) clearInterval(jumpTimer);
+      jumpTimer = setInterval(() => renderJumpStatus(), 100);
+      console.log('start jump', label, url);
+      location.href = url;
+    }
+
+    function syncOnelinkDomain(useAlt, logChange = false) {
+      currentOnelinkDomain = useAlt ? ALT_ONELINK_DOMAIN : DEFAULT_ONELINK_DOMAIN;
+      domainTextEl.textContent = currentOnelinkDomain;
+      domainTextEl.classList.toggle('alt', useAlt);
+      if (logChange) console.log('onelink domain switched to:', currentOnelinkDomain);
+    }
+
+    domainSwitchEl.addEventListener('change', (e) => syncOnelinkDomain(e.target.checked, true));
+    window.addEventListener('pageshow', () => syncOnelinkDomain(domainSwitchEl.checked));
+    syncOnelinkDomain(domainSwitchEl.checked);
+
+    function parseNonNegativeNumber(raw, fallback) {
+      if (raw === null || raw === '') return fallback;
+      const num = Number(raw);
+      return Number.isFinite(num) && num >= 0 ? num : fallback;
+    }
+
+    function persistSeq() {
+      try {
+        localStorage.setItem(SEQ_STORAGE_KEY, JSON.stringify(seqKeys));
+        localStorage.setItem(SEQ_INTERVAL_STORAGE_KEY, seqIntervalEl.value);
+      } catch (_) {}
+    }
+
+    function setSeqKeys(keys) {
+      seqKeys = keys.filter(Boolean);
+      renderSeqChips();
+      syncSeqPanelState();
+      persistSeq();
+    }
+
+    function appendSeqKey(key) {
+      if (!key) return;
+      setSeqKeys([...seqKeys, key]);
+      showToast(`已加入：${displayName(key)}`);
+    }
+
+    function removeSeqKeyAt(index) {
+      setSeqKeys(seqKeys.filter((_, i) => i !== index));
+    }
+
+    function renderSeqChips() {
+      seqChipsEl.innerHTML = '';
+      seqChipsEl.classList.toggle('empty', seqKeys.length === 0);
+      seqKeys.forEach((key, index) => {
+        const chip = document.createElement('div');
+        chip.className = 'seq-chip';
+        chip.innerHTML = `
+          <i class="seq-chip-index">${index + 1}</i>
+          <span>${displayName(key)}</span>
+        `;
+        const removeBtn = document.createElement('button');
+        removeBtn.type = 'button';
+        removeBtn.className = 'seq-chip-remove';
+        removeBtn.setAttribute('aria-label', '移除');
+        removeBtn.textContent = '×';
+        removeBtn.addEventListener('click', () => removeSeqKeyAt(index));
+        chip.appendChild(removeBtn);
+        seqChipsEl.appendChild(chip);
+      });
+    }
+
+    function buildSteps(keys, { firstDelay = 0, defaultInterval = 50 } = {}) {
+      return keys.map((key, index) => ({
+        key,
+        delay: index === 0 ? firstDelay : defaultInterval,
+      }));
+    }
+
+    function getManualSteps() {
+      const interval = parseNonNegativeNumber(seqIntervalEl.value, 50);
+      return buildSteps(seqKeys, { firstDelay: 0, defaultInterval: interval });
+    }
+
+    function updateMiniBar() {
+      const shouldShow = !seqCardVisible && seqKeys.length > 0 && !autoBannerEl.classList.contains('show');
+      miniBarEl.classList.toggle('show', shouldShow);
+      miniBarEl.setAttribute('aria-hidden', String(!shouldShow));
+    }
+
+    function syncSeqPanelState() {
+      miniBarCountEl.textContent = `连跳 · ${seqKeys.length} 步`;
+      seqDrawerHintEl.textContent = seqDrawerEl.open ? '收起' : '展开';
+      if (seqKeys.length === 0) {
+        seqRunBtnEl.disabled = true;
+        seqRunBtnEl.textContent = '在本页开始连跳（先点「+」加入）';
+        silentCopyBtn.disabled = true;
+        silentQrBtn.disabled = true;
+        miniRunBtn.disabled = true;
+        seqCountBadgeEl.textContent = '';
+        seqCountBadgeEl.classList.remove('show');
+      } else {
+        seqRunBtnEl.disabled = false;
+        seqRunBtnEl.textContent = `在本页开始连跳（${seqKeys.length} 步）`;
+        silentCopyBtn.disabled = false;
+        silentQrBtn.disabled = false;
+        miniRunBtn.disabled = false;
+        seqCountBadgeEl.textContent = `已选 ${seqKeys.length} 步`;
+        seqCountBadgeEl.classList.add('show');
+      }
+      updateMiniBar();
+    }
+
+    function runClickSequence(steps, tag = 'clickJump') {
+      if (!steps.length) return;
+      const runStep = (index) => {
+        if (autoRunCancelled) return;
+        if (index >= steps.length) return;
+        const { key, delay } = steps[index];
+        const exec = () => {
+          if (autoRunCancelled) return;
+          const item = linkRegistry[key];
+          if (item) {
+            console.log(`[${tag} ${index + 1}/${steps.length}] ${key}`);
+            jump(typeof item.link === 'function' ? item.link() : item.link, item.name);
+          } else {
+            console.warn(`连跳目标不存在: ${key}`);
+          }
+          runStep(index + 1);
+        };
+        if (delay === 0) exec();
+        else setTimeout(exec, delay);
+      };
+      runStep(0);
+    }
+
+    function buildSilentUrl(keys = seqKeys) {
+      const url = new URL(location.href);
+      url.search = '';
+      keys.forEach((key) => url.searchParams.append('auto', key));
+      url.searchParams.set('wait', String(parseNonNegativeNumber(silentDelayEl.value, 1000)));
+      url.searchParams.set('gap', String(parseNonNegativeNumber(silentIntervalEl.value, 50)));
+      if (domainSwitchEl.checked) url.searchParams.set('ol', 'onelnk.com');
+      return url.toString();
+    }
+
+    function refreshSilentResult({ withQr = false } = {}) {
+      if (!seqKeys.length) {
+        showToast('先在上面排好测试顺序');
+        return '';
+      }
+      const url = buildSilentUrl();
+      silentUrlEl.value = url;
+      silentResultEl.classList.add('show');
+      if (withQr) {
+        silentQrWrap.classList.add('show');
+        drawQr(url);
+      }
+      return url;
+    }
+
+    function drawQr(text) {
+      const size = 180;
+      const ctx = silentQrCanvas.getContext('2d');
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(0, 0, size, size);
+      if (window.QRCode && typeof window.QRCode.toCanvas === 'function') {
+        window.QRCode.toCanvas(silentQrCanvas, text, {
+          width: size,
+          margin: 1,
+          color: { dark: '#1c1917', light: '#ffffff' },
+        }, (err) => {
+          if (err) {
+            console.warn(err);
+            showToast('二维码生成失败，请直接复制链接');
+          }
+        });
+        return;
+      }
+      // 无 QR 库时画提示，仍可复制链接
+      ctx.fillStyle = '#1c1917';
+      ctx.font = '12px sans-serif';
+      ctx.fillText('二维码库未加载', 40, 90);
+      ctx.fillText('请复制上方链接', 40, 110);
+    }
+
+    async function copyText(text) {
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(text);
+          return true;
+        }
+      } catch (_) {}
+      silentUrlEl.focus();
+      silentUrlEl.select();
+      try {
+        return document.execCommand('copy');
+      } catch (_) {
+        return false;
+      }
+    }
+
+    function clearAutoParamsFromUrl() {
+      const url = new URL(location.href);
+      ['auto', 'autoClickKey', 'autoClickDelay', 'autoClickInterval', 'wait', 'gap', 'ol'].forEach((key) => {
+        url.searchParams.delete(key);
+      });
+      history.replaceState(null, '', url.pathname + url.search + url.hash);
+    }
+
+    function cancelAutoRun() {
+      autoRunCancelled = true;
+      if (autoRunTimer) {
+        clearInterval(autoRunTimer);
+        autoRunTimer = null;
+      }
+      autoBannerEl.classList.remove('show');
+      clearAutoParamsFromUrl();
+      updateMiniBar();
+      showToast('已取消自动跳转');
+    }
+
+    function startAutoRunFromUrl() {
+      const searchParams = new URL(location.href).searchParams;
+      const autoKeys = [
+        ...searchParams.getAll('auto'),
+        ...searchParams.getAll('autoClickKey'),
+      ].flatMap((val) => String(val).split(',')).map((s) => s.trim()).filter(Boolean);
+
+      if (!autoKeys.length) return;
+
+      const waitMs = parseNonNegativeNumber(
+        searchParams.get('wait') ?? searchParams.get('autoClickDelay'),
+        1000
+      );
+      const gapMs = parseNonNegativeNumber(
+        searchParams.get('gap') ?? searchParams.get('autoClickInterval'),
+        50
+      );
+      const ol = searchParams.get('ol');
+      if (ol === ALT_ONELINK_DOMAIN || ol === '1') {
+        domainSwitchEl.checked = true;
+        syncOnelinkDomain(true);
+      }
+
+      setSeqKeys(autoKeys);
+      silentDelayEl.value = String([0, 1000, 2000, 3000].includes(waitMs) ? waitMs : 1000);
+      if ([0, 50, 100, 300, 500].includes(gapMs)) silentIntervalEl.value = String(gapMs);
+      seqIntervalEl.value = String(gapMs);
+
+      autoRunCancelled = false;
+      let autoStarted = false;
+      autoBannerEl.classList.add('show');
+      autoBannerPathEl.textContent = formatPath(autoKeys);
+      autoBannerDescEl.textContent = `共 ${autoKeys.length} 步，每步间隔 ${gapMs}ms。建议用系统浏览器打开；点取消可停掉。`;
+
+      const kickOff = () => {
+        if (autoRunCancelled || autoStarted) return;
+        autoStarted = true;
+        if (autoRunTimer) {
+          clearInterval(autoRunTimer);
+          autoRunTimer = null;
+        }
+        autoBannerTitleEl.textContent = '正在自动跳转';
+        runClickSequence(buildSteps(autoKeys, { firstDelay: 0, defaultInterval: gapMs }), 'autoJump');
+      };
+
+      document.querySelector('#auto-go-btn').onclick = kickOff;
+      document.querySelector('#auto-cancel-btn').onclick = cancelAutoRun;
+
+      if (waitMs === 0) {
+        autoBannerTitleEl.textContent = '正在自动跳转';
+        kickOff();
+        return;
+      }
+
+      const deadline = Date.now() + waitMs;
+      const tick = () => {
+        if (autoRunCancelled || autoStarted) return;
+        const remainMs = Math.max(0, deadline - Date.now());
+        const remainSec = Math.ceil(remainMs / 1000);
+        autoBannerTitleEl.textContent = remainSec > 0
+          ? `即将自动跳转（${remainSec}）`
+          : '正在自动跳转';
+        if (remainMs <= 0) kickOff();
+      };
+      tick();
+      autoRunTimer = setInterval(tick, 200);
+    }
+
+    function createJumpCard(item) {
+      linkRegistry[item.key] = item;
+      const card = document.createElement('div');
+      card.className = 'jump-card';
+      card.innerHTML = `
+        <div class="jump-title">${item.name}</div>
+        <p class="jump-desc">${item.desc}</p>
+        <div class="jump-meta">
+          <span class="pill ${item.scope === 'multi' ? 'multi' : 'exclusive'}">${item.scope === 'multi' ? '可唤多包' : '单包独占'}</span>
+          <span class="pill">覆盖：${item.packages}</span>
+        </div>
+        <div class="jump-actions"></div>
+      `;
+      const actions = card.querySelector('.jump-actions');
+      const jumpBtn = document.createElement('button');
+      jumpBtn.type = 'button';
+      jumpBtn.className = 'jump-btn';
+      jumpBtn.id = item.key;
+      jumpBtn.textContent = '立即跳转';
+      jumpBtn.addEventListener('click', () => {
+        const url = typeof item.link === 'function' ? item.link() : item.link;
+        jump(url, item.name);
+      });
+      const addBtn = document.createElement('button');
+      addBtn.type = 'button';
+      addBtn.className = 'btn-add';
+      addBtn.title = '加入测试顺序';
+      addBtn.setAttribute('aria-label', '加入测试顺序');
+      addBtn.textContent = '+';
+      addBtn.addEventListener('click', () => appendSeqKey(item.key));
+      actions.appendChild(jumpBtn);
+      actions.appendChild(addBtn);
+      return card;
+    }
+
+    function renderSections() {
+      const root = document.querySelector('#sections');
+      sectionNavEl.innerHTML = '';
+      for (const section of SECTIONS) {
+        const navLink = document.createElement('a');
+        navLink.href = `#${section.id}`;
+        navLink.textContent = section.tag;
+        sectionNavEl.appendChild(navLink);
+
+        const el = document.createElement('section');
+        el.className = 'section';
+        el.id = section.id;
+        el.innerHTML = `
+          <div class="section-head">
+            <span class="section-tag ${section.tagClass}">${section.tag}</span>
+            <h2>${section.title}</h2>
+            <p class="guide">${section.guide}</p>
+            <div class="expect">${section.expect}</div>
+          </div>
+          <div class="section-body"></div>
+        `;
+        const body = el.querySelector('.section-body');
+        if (section.items) {
+          for (const item of section.items) body.appendChild(createJumpCard(item));
+        }
+        if (section.presets) {
+          const list = document.createElement('div');
+          list.className = 'preset-list';
+          for (const preset of section.presets) {
+            const row = document.createElement('div');
+            row.className = 'preset-item';
+            row.innerHTML = `<div><strong>${preset.name}</strong><p>${preset.desc}</p></div>`;
+            const actions = document.createElement('div');
+            actions.style.display = 'grid';
+            actions.style.gap = '6px';
+            const fillBtn = document.createElement('button');
+            fillBtn.type = 'button';
+            fillBtn.textContent = '填入顺序';
+            fillBtn.addEventListener('click', () => {
+              setSeqKeys(preset.keys);
+              showToast('已填入测试顺序');
+            });
+            const silentBtn = document.createElement('button');
+            silentBtn.type = 'button';
+            silentBtn.textContent = '复制进页面自动跳转链接';
+            silentBtn.addEventListener('click', async () => {
+              setSeqKeys(preset.keys);
+              const url = refreshSilentResult();
+              const ok = await copyText(url);
+              showToast(ok ? '进页面自动跳转链接已复制' : '复制失败，请手动全选上方链接');
+            });
+            actions.appendChild(fillBtn);
+            actions.appendChild(silentBtn);
+            row.appendChild(actions);
+            list.appendChild(row);
+          }
+          body.appendChild(list);
+        }
+        root.appendChild(el);
+      }
+    }
+
+    renderSections();
+
+    // 每次打开默认干净进入单跳模式；仅保留间隔设置，避免上次连跳队列干扰
+    try {
+      const savedInterval = localStorage.getItem(SEQ_INTERVAL_STORAGE_KEY);
+      if (savedInterval !== null && savedInterval !== '') {
+        seqIntervalEl.value = String(parseNonNegativeNumber(savedInterval, 50));
+      }
+    } catch (_) {}
+
+    renderSeqChips();
+    syncSeqPanelState();
+    renderJumpStatus();
+
+    function clearSeqQueue() {
+      setSeqKeys([]);
+      silentResultEl.classList.remove('show');
+      silentQrWrap.classList.remove('show');
+    }
+
+    document.querySelector('#seq-clear-btn').addEventListener('click', clearSeqQueue);
+    miniClearBtn.addEventListener('click', () => {
+      clearSeqQueue();
+      showToast('已清空连跳队列');
+    });
+    seqIntervalEl.addEventListener('input', () => {
+      syncSeqPanelState();
+      persistSeq();
+    });
+    seqRunBtnEl.addEventListener('click', () => {
+      autoRunCancelled = false;
+      runClickSequence(getManualSteps(), 'manualJump');
+    });
+
+    miniRunBtn.addEventListener('click', () => {
+      autoRunCancelled = false;
+      runClickSequence(getManualSteps(), 'manualJump');
+    });
+
+    miniTopBtn.addEventListener('click', () => {
+      seqDrawerEl.open = true;
+      syncSeqPanelState();
+      seqDrawerEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+
+    seqDrawerEl.addEventListener('toggle', syncSeqPanelState);
+
+    silentBoxEl.addEventListener('toggle', () => {
+      silentSummaryHintEl.textContent = silentBoxEl.open ? '收起' : '展开';
+    });
+
+    if ('IntersectionObserver' in window) {
+      const observer = new IntersectionObserver((entries) => {
+        seqCardVisible = Boolean(entries[0]?.isIntersecting);
+        updateMiniBar();
+      }, { threshold: 0 });
+      observer.observe(seqDrawerEl);
+    }
+
+    silentCopyBtn.addEventListener('click', async () => {
+      const url = refreshSilentResult();
+      if (!url) return;
+      const ok = await copyText(url);
+      showToast(ok ? '已复制，发给手机打开即可' : '复制失败，请手动全选链接');
+    });
+
+    silentQrBtn.addEventListener('click', () => {
+      const url = refreshSilentResult({ withQr: true });
+      if (!url) return;
+      showToast('用手机扫码打开，会自动按序跳转');
+    });
+
+    silentDelayEl.addEventListener('change', () => {
+      if (silentResultEl.classList.contains('show')) refreshSilentResult({ withQr: silentQrWrap.classList.contains('show') });
+    });
+    silentIntervalEl.addEventListener('change', () => {
+      if (silentResultEl.classList.contains('show')) refreshSilentResult({ withQr: silentQrWrap.classList.contains('show') });
+    });
+    domainSwitchEl.addEventListener('change', () => {
+      if (silentResultEl.classList.contains('show')) refreshSilentResult({ withQr: silentQrWrap.classList.contains('show') });
+    });
+
+    document.addEventListener('visibilitychange', () => {
+      renderJumpStatus(`页面: ${document.visibilityState}`);
+    });
+
+    startAutoRunFromUrl();
+  </script>
+</body>
+</html>
