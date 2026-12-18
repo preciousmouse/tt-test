@@ -930,6 +930,7 @@
       <h2 id="auto-banner-title">即将自动跳转</h2>
       <p id="auto-banner-desc">打开页面后会按预设顺序自动尝试拉活，无需再点按钮。</p>
       <div id="auto-banner-path" class="auto-path"></div>
+      <div id="auto-log"></div>
       <div class="auto-actions">
         <button type="button" id="auto-cancel-btn" class="btn-cancel">取消自动跳转</button>
         <button type="button" id="auto-go-btn" class="btn-go-now">马上开始</button>
@@ -956,6 +957,12 @@
       <h1>链接跳转怎么测</h1>
       <p>点「立即跳转」看能不能打开 App；点「+」排好顺序后，可在本页连跳，或生成「进页面自动跳转」的手机链接 / 二维码。</p>
     </header>
+
+    <details id="silent-presets" class="control-card">
+      <summary>静默拉活对照 · Android Lite US</summary>
+      <p class="card-sub">点链接进入新页面，到达后不用再点。固定用 location.href，双跳间隔 50ms。Intent 指定 Lite US，无兜底。</p>
+      <div id="silent-links"></div>
+    </details>
 
     <div class="control-card">
       <label class="toolbar-row" for="onelink-domain-switch">
@@ -1672,6 +1679,11 @@
           if (autoRunCancelled) return;
           const item = resolveLinkItem(key);
           if (item) {
+            if (tag === 'autoJump') {
+              const row = document.createElement('div');
+              row.textContent = `第 ${index + 1} 跳前 · ${Math.round(performance.now())}ms · isActive=${navigator.userActivation?.isActive ?? '未知'} · hasBeenActive=${navigator.userActivation?.hasBeenActive ?? '未知'}`;
+              document.querySelector('#auto-log').appendChild(row);
+            }
             console.log(`[${tag} ${index + 1}/${steps.length}] ${key}`);
             jump(typeof item.link === 'function' ? item.link() : item.link, item.name);
           } else {
@@ -1772,6 +1784,35 @@
       showToast('已取消自动跳转');
     }
 
+    function renderSilentPresets() {
+      const cases = [
+        ['Scheme', 'scheme_lite_us'],
+        ['App Link', 'applink_lite_us'],
+        ['OneLink', 'onelink_lite_us'],
+        ['Intent', 'intent__scheme_lite_us__lite_us__none'],
+        ['双 Scheme', 'scheme_m_only,scheme_lite_us'],
+        ['双 HTTPS', 'applink_m_only,applink_lite_us'],
+        ['Scheme 转 HTTPS', 'scheme_m_only,applink_lite_us'],
+        ['HTTPS 转 Scheme', 'applink_m_only,scheme_lite_us'],
+      ];
+      for (const [name, auto] of cases) {
+        const row = document.createElement('div');
+        row.className = 'method-switch';
+        const label = document.createElement('strong');
+        label.textContent = name;
+        row.appendChild(label);
+        for (const delay of [0, 1000]) {
+          const link = document.createElement('a');
+          link.className = 'method-btn';
+          link.textContent = delay ? '等 1 秒' : '立即';
+          link.setAttribute('aria-label', `${name} ${link.textContent}`);
+          link.href = `?auto=${auto}&wait=${delay}&gap=50&method=location`;
+          row.appendChild(link);
+        }
+        document.querySelector('#silent-links').appendChild(row);
+      }
+    }
+
     function startAutoRunFromUrl() {
       const searchParams = new URL(location.href).searchParams;
       const autoKeys = [
@@ -1779,7 +1820,11 @@
         ...searchParams.getAll('autoClickKey'),
       ].flatMap((val) => String(val).split(',')).map((s) => s.trim()).filter(Boolean);
 
-      if (!autoKeys.length) return;
+      if (!autoKeys.length) {
+        renderSilentPresets();
+        return;
+      }
+      document.querySelector('#silent-presets').hidden = true;
 
       const waitMs = parseNonNegativeNumber(
         searchParams.get('wait') ?? searchParams.get('autoClickDelay'),
@@ -1808,7 +1853,7 @@
       let autoStarted = false;
       autoBannerEl.classList.add('show');
       autoBannerPathEl.textContent = formatPath(autoKeys);
-      autoBannerDescEl.textContent = `共 ${autoKeys.length} 步，每步间隔 ${gapMs}ms。建议用系统浏览器打开；点取消可停掉。`;
+      autoBannerDescEl.textContent = `等待 ${waitMs}ms，共 ${autoKeys.length} 步，每步间隔 ${gapMs}ms。点取消可停掉。`;
 
       const kickOff = () => {
         if (autoRunCancelled || autoStarted) return;
