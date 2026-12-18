@@ -1139,10 +1139,10 @@
     };
 
     const ONELINK_SCHEME_FILL = {
-      m: SCHEMES.m,
-      t: SCHEMES.t,
-      t_b1: SCHEMES.t,
-      lite: SCHEMES.lite,
+      m: SCHEMES.m_only,
+      t: SCHEMES.t_only,
+      t_b1: SCHEMES.t_only,
+      lite: SCHEMES.lite_only,
       lite_us: SCHEMES.lite_us,
       coin: SCHEMES.coin,
       pro: SCHEMES.pro,
@@ -1150,13 +1150,13 @@
       whee: SCHEMES.whee,
     };
 
-    function getOnelink(appType, { withShort = false, removeAfdp = false } = {}) {
+    function getOnelink(appType, { withShort = false, removeAfdp = false, customScheme = '' } = {}) {
       const template = ONELINK_TEMPLATES[appType];
       if (!template) return '';
       const onelink = new URL(template);
       onelink.hostname = onelink.hostname.replace(/\.onelink\.me$/, `.${currentOnelinkDomain}`);
       if (!withShort && onelink.searchParams.has('af_dp') && onelink.searchParams.get('af_dp') === '') {
-        onelink.searchParams.set('af_dp', ONELINK_SCHEME_FILL[appType] || '');
+        onelink.searchParams.set('af_dp', customScheme || ONELINK_SCHEME_FILL[appType] || '');
       }
       if (removeAfdp) onelink.searchParams.delete('af_dp');
       return onelink.toString();
@@ -1229,19 +1229,15 @@
         tag: 'Scheme · 单包',
         tagClass: 'tag-scheme',
         title: 'Scheme：只拉某一个包',
-        guide: '用来测：手机已经装了某个 App，点一下能不能直接打开。如果完全没反应，先确认有没有装对包；也有可能是当前 App（比如飞书内置浏览器）拦了这种链接。',
+        guide: '用来测：手机已经装了某个 App，点一下能不能直接打开。这里都是单包独占协议头，不会误拉其他包；如果完全没反应，先确认有没有装对包，或换系统浏览器打开。',
         expect: '怎么算过：装了对应包 → 直接进 App；没装 → 多数情况下没反应，也不会自动跳商店。',
         items: [
-          { key: 'scheme_m', name: 'Scheme · 只拉 M 包', desc: '日常测 M 包优先用这个', scope: 'exclusive', packages: 'M', link: () => SCHEMES.m },
-          { key: 'scheme_m_only', name: 'Scheme · 只拉 M 包（only 链）', desc: '独占版协议头，专打 M 包', scope: 'exclusive', packages: 'M', link: () => SCHEMES.m_only },
-          { key: 'scheme_t', name: 'Scheme · 只拉 T 包', desc: '日常测 T 包优先用这个', scope: 'exclusive', packages: 'T', link: () => SCHEMES.t },
-          { key: 'scheme_t_only', name: 'Scheme · 只拉 T 包（only 链）', desc: '独占版协议头，专打 T 包', scope: 'exclusive', packages: 'T', link: () => SCHEMES.t_only },
-          { key: 'scheme_lite', name: 'Scheme · 只拉 Lite（ROW）包', desc: 'TikTok Lite 国际线', scope: 'exclusive', packages: 'Lite ROW', link: () => SCHEMES.lite },
-          { key: 'scheme_lite_only', name: 'Scheme · 只拉 Lite（ROW）包（only 链）', desc: 'Lite 国际线独占版', scope: 'exclusive', packages: 'Lite ROW', link: () => SCHEMES.lite_only },
-          { key: 'scheme_lite_us', name: 'Scheme · 只拉 Lite（US）包', desc: 'Lite 美国线', scope: 'exclusive', packages: 'Lite US', link: () => SCHEMES.lite_us },
-          { key: 'scheme_m2', name: 'Scheme · 只拉 M2 包', desc: '专打 M2', scope: 'exclusive', packages: 'M2', link: () => SCHEMES.m2 },
-          { key: 'scheme_coin', name: 'Scheme · 只拉 Coin / Pro 包', desc: 'Coin（日本）和 Pro（欧洲）共用，按你所在地区理解', scope: 'exclusive', packages: 'Coin / Pro', link: () => SCHEMES.coin },
-          { key: 'scheme_whee', name: 'Scheme · 只拉 Whee 包', desc: '专打 Whee', scope: 'exclusive', packages: 'Whee', link: () => SCHEMES.whee },
+          { key: 'scheme_m_only', name: 'Scheme · 只拉 M 包', desc: '单包独占协议头 snssdkonly1233://', scope: 'exclusive', packages: 'M', link: () => SCHEMES.m_only },
+          { key: 'scheme_t_only', name: 'Scheme · 只拉 T 包', desc: '单包独占协议头 snssdkonly1180://', scope: 'exclusive', packages: 'T', link: () => SCHEMES.t_only },
+          { key: 'scheme_lite_only', name: 'Scheme · 只拉 Lite（ROW）包', desc: '单包独占协议头 snssdkonly1340://', scope: 'exclusive', packages: 'Lite ROW', link: () => SCHEMES.lite_only },
+          { key: 'scheme_lite_us', name: 'Scheme · 只拉 Lite（US）包', desc: 'Lite 美国线 snssdk66215://', scope: 'exclusive', packages: 'Lite US', link: () => SCHEMES.lite_us },
+          { key: 'scheme_m2', name: 'Scheme · 只拉 M2 包', desc: '专打 M2（snssdkotl259://）', scope: 'exclusive', packages: 'M2', link: () => SCHEMES.m2 },
+          { key: 'scheme_whee', name: 'Scheme · 只拉 Whee 包', desc: '专打 Whee（snssdk364225://）', scope: 'exclusive', packages: 'Whee', link: () => SCHEMES.whee },
         ],
       },
       {
@@ -1249,33 +1245,38 @@
         tag: 'Scheme · 多包',
         tagClass: 'tag-scheme',
         title: 'Scheme：一条链登记多个包',
-        guide: '客户端配置里，这类链接挂了不止一个包。如果手机同时装了好几个，最终打开哪个，不单看这条链，还要看回流页怎么排。',
+        guide: '客户端配置里，这类协议头挂了不止一个包（例如 snssdk1233 / snssdk1180 实际同时登记在 M / T / M2 / Lite 上）。如果手机同时装了好几个，最终打开哪个以系统/实测为准。',
         expect: '怎么算过：候选包里至少装了一个，就有机会被打开；同时装了多个时，以你手机实测为准。',
         items: [
-          { key: 'scheme_m_t', name: 'Scheme · 支持拉 M + T', desc: '同时覆盖 M 和 T', scope: 'multi', packages: 'M / T', link: () => SCHEMES.m_t },
-          { key: 'scheme_m_t_m2', name: 'Scheme · 支持拉 M + T + M2', desc: '覆盖 M、T、M2', scope: 'multi', packages: 'M / T / M2', link: () => SCHEMES.m_t_m2 },
-          { key: 'scheme_m_t_lite_us', name: 'Scheme · 支持拉 M + T + Lite(US)', desc: '主包再加上 Lite 美国线', scope: 'multi', packages: 'M / T / Lite US', link: () => SCHEMES.m_t_lite_us },
-          { key: 'scheme_m2_lite_us', name: 'Scheme · 支持拉 M2 + Lite(US)', desc: 'M2 和 Lite 美国线', scope: 'multi', packages: 'M2 / Lite US', link: () => SCHEMES.m2_lite_us },
-          { key: 'scheme_lite_row_us', name: 'Scheme · 支持拉 Lite(ROW) + Lite(US)', desc: '两条 Lite 线都挂上', scope: 'multi', packages: 'Lite ROW / Lite US', link: () => SCHEMES.lite_row_us },
+          { key: 'scheme_m', name: 'Scheme · 支持拉 M / T / M2 / Lite（snssdk1233）', desc: '常用主协议头，客户端登记覆盖 M / T / M2 / Lite(ROW) / Lite(US)', scope: 'multi', packages: 'M / T / M2 / Lite', link: () => SCHEMES.m },
+          { key: 'scheme_t', name: 'Scheme · 支持拉 M / T / M2 / Lite（snssdk1180）', desc: '常用主协议头，客户端登记覆盖 M / T / M2 / Lite(ROW) / Lite(US)', scope: 'multi', packages: 'M / T / M2 / Lite', link: () => SCHEMES.t },
+          { key: 'scheme_m_t', name: 'Scheme · 支持拉 M + T', desc: '组合协议头 snssdkotl1233://', scope: 'multi', packages: 'M / T', link: () => SCHEMES.m_t },
+          { key: 'scheme_m_t_m2', name: 'Scheme · 支持拉 M + T + M2', desc: '组合协议头 snssdkm21233://', scope: 'multi', packages: 'M / T / M2', link: () => SCHEMES.m_t_m2 },
+          { key: 'scheme_m_t_lite_us', name: 'Scheme · 支持拉 M + T + Lite(US)', desc: '组合协议头 snssdklitem21233://', scope: 'multi', packages: 'M / T / Lite US', link: () => SCHEMES.m_t_lite_us },
+          { key: 'scheme_m2_lite_us', name: 'Scheme · 支持拉 M2 + Lite(US)', desc: '组合协议头 snssdk259://', scope: 'multi', packages: 'M2 / Lite US', link: () => SCHEMES.m2_lite_us },
+          { key: 'scheme_lite_row_us', name: 'Scheme · 支持拉 Lite(ROW) + Lite(US)', desc: '两条 Lite 线共用 snssdk1340://', scope: 'multi', packages: 'Lite ROW / Lite US', link: () => SCHEMES.lite_row_us },
+          { key: 'scheme_coin', name: 'Scheme · 支持拉 Coin(JP) + Pro(EU)', desc: 'Coin（日本）和 Pro（欧洲）共用 snssdk473824://', scope: 'multi', packages: 'Coin / Pro', link: () => SCHEMES.coin },
         ],
       },
       {
         id: 'onelink-single',
-        tag: 'OneLink · 单包',
+        tag: 'OneLink · 拉活/拉新',
         tagClass: 'tag-onelink',
         title: 'OneLink：单包拉活 / 拉新',
-        guide: 'OneLink 基本是单包的：M 的链接拉不起 T，反过来也一样。装了就能拉活；没装一般会去商店。页面顶部可以切换 onelink.me / onelnk.com。',
+        guide: 'OneLink 的商店页按单包隔离（M 拉不起 T 商店，反之亦然）。「只拉某包」项里的 af_dp 已对齐单包独占协议头；下面也单独提供了 af_dp 带多包协议头的对照项。顶部可切 onelink.me / onelnk.com。',
         expect: '怎么算过：装了 → 打开对应 App；没装 → 进商店，或先看到 AppsFlyer 中间页。',
         items: [
-          { key: 'onelink_m', name: 'OneLink · 只拉 M 包', desc: 'M 包主用 OneLink', scope: 'exclusive', packages: 'M', link: () => getOnelink('m') },
-          { key: 'onelink_t', name: 'OneLink · 只拉 T 包', desc: 'T 包主用 OneLink', scope: 'exclusive', packages: 'T', link: () => getOnelink('t') },
-          { key: 'onelink_t_b1', name: 'OneLink · 只拉 T 包（非主模板）', desc: '实验/非主模板，偏纯 schema 拉活', scope: 'exclusive', packages: 'T', link: () => getOnelink('t_b1') },
-          { key: 'onelink_lite', name: 'OneLink · 只拉 Lite（ROW）包', desc: 'Lite 国际线', scope: 'exclusive', packages: 'Lite ROW', link: () => getOnelink('lite') },
-          { key: 'onelink_lite_us', name: 'OneLink · 只拉 Lite（US）包', desc: 'Lite 美国线专用 path', scope: 'exclusive', packages: 'Lite US', link: () => getOnelink('lite_us') },
-          { key: 'onelink_coin', name: 'OneLink · 只拉 Coin 包', desc: 'Coin（日本）', scope: 'exclusive', packages: 'Coin', link: () => getOnelink('coin') },
-          { key: 'onelink_pro', name: 'OneLink · 只拉 Pro 包', desc: 'Pro（欧洲）', scope: 'exclusive', packages: 'Pro', link: () => getOnelink('pro') },
-          { key: 'onelink_m2', name: 'OneLink · 只拉 M2 包', desc: 'M2 专用', scope: 'exclusive', packages: 'M2', link: () => getOnelink('m2') },
-          { key: 'onelink_whee', name: 'OneLink · 只拉 Whee 包', desc: 'Whee 专用', scope: 'exclusive', packages: 'Whee', link: () => getOnelink('whee') },
+          { key: 'onelink_m', name: 'OneLink · 只拉 M 包', desc: 'M 包主用 OneLink（af_dp 用 snssdkonly1233）', scope: 'exclusive', packages: 'M', link: () => getOnelink('m') },
+          { key: 'onelink_t', name: 'OneLink · 只拉 T 包', desc: 'T 包主用 OneLink（af_dp 用 snssdkonly1180）', scope: 'exclusive', packages: 'T', link: () => getOnelink('t') },
+          { key: 'onelink_t_b1', name: 'OneLink · 只拉 T 包（非主模板）', desc: 'snssdk1180b1/Do4o，af_dp 用 snssdkonly1180', scope: 'exclusive', packages: 'T', link: () => getOnelink('t_b1') },
+          { key: 'onelink_lite', name: 'OneLink · 只拉 Lite（ROW）包', desc: 'Lite 国际线（af_dp 用 snssdkonly1340）', scope: 'exclusive', packages: 'Lite ROW', link: () => getOnelink('lite') },
+          { key: 'onelink_lite_us', name: 'OneLink · 只拉 Lite（US）包', desc: 'Lite 美国线专用 path（af_dp 用 snssdk66215）', scope: 'exclusive', packages: 'Lite US', link: () => getOnelink('lite_us') },
+          { key: 'onelink_coin', name: 'OneLink · Coin（JP）模板', desc: '商店页为 Coin；af_dp 为 Coin/Pro 共用（snssdk473824）', scope: 'exclusive', packages: 'Coin（af_dp 共用 Pro）', link: () => getOnelink('coin') },
+          { key: 'onelink_pro', name: 'OneLink · Pro（EU）模板', desc: '商店页为 Pro；af_dp 为 Coin/Pro 共用（snssdk473824）', scope: 'exclusive', packages: 'Pro（af_dp 共用 Coin）', link: () => getOnelink('pro') },
+          { key: 'onelink_m2', name: 'OneLink · 只拉 M2 包', desc: 'M2 专用（af_dp 用 snssdkotl259）', scope: 'exclusive', packages: 'M2', link: () => getOnelink('m2') },
+          { key: 'onelink_whee', name: 'OneLink · 只拉 Whee 包', desc: 'Whee 专用（af_dp 用 snssdk364225）', scope: 'exclusive', packages: 'Whee', link: () => getOnelink('whee') },
+          { key: 'onelink_m_multi_afdp', name: 'OneLink · M 模板（af_dp 支持拉 M / T / M2 / Lite）', desc: 'M 包商店模板 + af_dp 用 snssdk1233（拉活可唤多包）', scope: 'multi', packages: 'M 商店 / 多包拉活', link: () => getOnelink('m', { customScheme: SCHEMES.m }) },
+          { key: 'onelink_t_multi_afdp', name: 'OneLink · T 模板（af_dp 支持拉 M / T / M2 / Lite）', desc: 'T 包商店模板 + af_dp 用 snssdk1180（拉活可唤多包）', scope: 'multi', packages: 'T 商店 / 多包拉活', link: () => getOnelink('t', { customScheme: SCHEMES.t }) },
           { key: 'onelink_m_noafdp', name: 'OneLink · 只拉 M 包（去掉 af_dp）', desc: '用来对比：带不带深度链接参数', scope: 'exclusive', packages: 'M', link: () => getOnelink('m', { removeAfdp: true }) },
           { key: 'onelink_t_noafdp', name: 'OneLink · 只拉 T 包（去掉 af_dp）', desc: '用来对比：带不带深度链接参数', scope: 'exclusive', packages: 'T', link: () => getOnelink('t', { removeAfdp: true }) },
         ],
@@ -1293,7 +1294,6 @@
           { key: 'applink_lite_only', name: 'Applink · 只拉 Lite（ROW）包', desc: '经 lite_only_redirect 中转', scope: 'exclusive', packages: 'Lite ROW', link: () => getApplink('lite_only') },
           { key: 'applink_lite_us', name: 'Applink · 只拉 Lite（US）包', desc: '经 litem2_otl_redirect 中转', scope: 'exclusive', packages: 'Lite US', link: () => getApplink('lite_us') },
           { key: 'applink_m2', name: 'Applink · 只拉 M2 包', desc: '经 m2_otl_redirect 中转', scope: 'exclusive', packages: 'M2', link: () => getApplink('m2') },
-          { key: 'applink_coin', name: 'Applink · 只拉 Coin / Pro 包', desc: '经 lite_redirect 中转（Coin/Pro 共用）', scope: 'exclusive', packages: 'Coin / Pro', link: () => getApplink('coin') },
           { key: 'applink_whee', name: 'Applink · 只拉 Whee 包', desc: '经 whee_only_redirect 中转', scope: 'exclusive', packages: 'Whee', link: () => getApplink('whee') },
         ],
       },
@@ -1305,13 +1305,14 @@
         guide: '这条 https 中转在客户端登记时覆盖多个包。最终打开哪个，还是回流页说了算；本页帮你确认：这条中转链本身能不能跑通。',
         expect: '怎么算过：候选包里装了一个，就有机会被打开；同时装多个时，以实测为准。',
         items: [
-          { key: 'applink_m_multi', name: 'Applink · 支持拉 M / T / Lite 等多包（M 域名）', desc: '走 app-va.tiktokv.com/redirect/', scope: 'multi', packages: 'M / T / Lite / …', link: () => getApplink('m_multi') },
-          { key: 'applink_t_multi', name: 'Applink · 支持拉 M / T / Lite 等多包（T 域名）', desc: '走 www.tiktokv.com/redirect/', scope: 'multi', packages: 'M / T / Lite / …', link: () => getApplink('t_multi') },
+          { key: 'applink_m_multi', name: 'Applink · 支持拉 M / T / M2 / Lite（M 域名）', desc: '走 app-va.tiktokv.com/redirect/', scope: 'multi', packages: 'M / T / M2 / Lite', link: () => getApplink('m_multi') },
+          { key: 'applink_t_multi', name: 'Applink · 支持拉 M / T / M2 / Lite（T 域名）', desc: '走 www.tiktokv.com/redirect/', scope: 'multi', packages: 'M / T / M2 / Lite', link: () => getApplink('t_multi') },
           { key: 'applink_m_t', name: 'Applink · 支持拉 M + T', desc: '走 m_otl_redirect', scope: 'multi', packages: 'M / T', link: () => getApplink('m_t') },
           { key: 'applink_m_t_m2', name: 'Applink · 支持拉 M + T + M2', desc: '走 m_m2_redirect', scope: 'multi', packages: 'M / T / M2', link: () => getApplink('m_t_m2') },
           { key: 'applink_m_t_lite_us', name: 'Applink · 支持拉 M + T + Lite(US)', desc: '走 m_litem2_redirect', scope: 'multi', packages: 'M / T / Lite US', link: () => getApplink('m_t_lite_us') },
           { key: 'applink_m2_lite_us', name: 'Applink · 支持拉 M2 + Lite(US)', desc: '走 m2_redirect', scope: 'multi', packages: 'M2 / Lite US', link: () => getApplink('m2_lite_us') },
           { key: 'applink_lite_row_us', name: 'Applink · 支持拉 Lite(ROW) + Lite(US)', desc: '走 litem2_redirect', scope: 'multi', packages: 'Lite ROW / Lite US', link: () => getApplink('lite_row_us') },
+          { key: 'applink_coin', name: 'Applink · 支持拉 Coin(JP) + Pro(EU)', desc: '走 lite_redirect（Coin/Pro 共用）', scope: 'multi', packages: 'Coin / Pro', link: () => getApplink('coin') },
         ],
       },
       {
@@ -1323,34 +1324,34 @@
         expect: '怎么看：已经装了 App 时，往往第一下就进去了；没装时，更容易观察到后面的 OneLink / 商店兜底。',
         presets: [
           {
-            name: '先 M Scheme，再 M OneLink',
-            desc: '装了直接开，没装再拉新',
-            keys: ['scheme_m', 'onelink_m'],
+            name: '先只拉 M Scheme，再 M OneLink',
+            desc: '装了 M 直接开，没装再拉新',
+            keys: ['scheme_m_only', 'onelink_m'],
           },
           {
-            name: '先 T Scheme，再 T OneLink',
+            name: '先只拉 T Scheme，再 T OneLink',
             desc: 'T 包同一套先后顺序',
-            keys: ['scheme_t', 'onelink_t'],
+            keys: ['scheme_t_only', 'onelink_t'],
           },
           {
-            name: '先 M Scheme，再 Lite Scheme',
+            name: '先只拉 M Scheme，再只拉 Lite(ROW) Scheme',
             desc: '双包场景下，看谁先被系统接住',
-            keys: ['scheme_m', 'scheme_lite'],
+            keys: ['scheme_m_only', 'scheme_lite_only'],
           },
           {
-            name: '先 Lite Scheme，再 M Scheme',
+            name: '先只拉 Lite(ROW) Scheme，再只拉 M Scheme',
             desc: '把顺序反过来再测一遍',
-            keys: ['scheme_lite', 'scheme_m'],
+            keys: ['scheme_lite_only', 'scheme_m_only'],
           },
           {
-            name: '先 M Scheme，再 Lite Scheme，再 M OneLink',
+            name: '先只拉 M Scheme，再只拉 Lite(ROW) Scheme，再 M OneLink',
             desc: '双 Scheme 试完，再用 OneLink 兜底',
-            keys: ['scheme_m', 'scheme_lite', 'onelink_m'],
+            keys: ['scheme_m_only', 'scheme_lite_only', 'onelink_m'],
           },
           {
             name: '先 Applink（多包），再对照 Scheme（只拉 M）',
             desc: '对比 https 中转和纯协议头',
-            keys: ['applink_m_multi', 'scheme_m'],
+            keys: ['applink_m_multi', 'scheme_m_only'],
           },
         ],
       },
@@ -1368,6 +1369,8 @@
 
     // 一个 Scheme 可以由多个包接收；只为已知 Android 包名生成定向用例。
     const SHARED_TARGETS = {
+      m: ['m', 't', 'lite', 'lite_us'],
+      t: ['t', 'm', 'lite', 'lite_us'],
       coin: ['coin', 'pro'],
       m_t: ['m', 't'],
       m_t_m2: ['m', 't'],
